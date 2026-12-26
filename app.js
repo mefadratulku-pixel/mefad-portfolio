@@ -372,6 +372,44 @@ if (sysBio && sysMarks.length) {
   }
 }
 
+// ---- Living site details: Khulna local clock, scroll rail, portrait parallax ----
+const clockEl = document.getElementById('liveClock');
+if (clockEl) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', hour12: true
+  });
+  const tickClock = () => { clockEl.textContent = fmt.format(new Date()) + ' BST'; };
+  tickClock();
+  setInterval(tickClock, 30000);
+}
+
+if (!document.querySelector('.case-page')) {
+  const rail = document.createElement('div');
+  rail.id = 'scrollRail';
+  rail.setAttribute('aria-hidden', 'true');
+  document.body.prepend(rail);
+  const portraitImg = document.querySelector('.about-portrait img');
+  let sRaf = 0;
+  const onScrollLive = () => {
+    if (sRaf) return;
+    sRaf = requestAnimationFrame(() => {
+      sRaf = 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      rail.style.setProperty('--sp', p.toFixed(4));
+      if (portraitImg && !REDUCED_MOTION) {
+        // Gentle settle as you reach the bottom of the page (0px at bottom).
+        const remain = Math.max(0, max - window.scrollY);
+        const shift = Math.min(18, remain * 0.045);
+        portraitImg.style.setProperty('--py', shift.toFixed(1) + 'px');
+      }
+    });
+  };
+  window.addEventListener('scroll', onScrollLive, { passive: true });
+  window.addEventListener('resize', onScrollLive, { passive: true });
+  onScrollLive();
+}
+
 function paintTabs(name) {
   let activeBtn = null;
   tabs.forEach(b => {
