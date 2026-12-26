@@ -1,0 +1,62 @@
+// Original WebAudio micro-sounds. No audio files, nothing copied.
+let soundOn = localStorage.getItem('portfolio-sound') === 'on';
+let ctx = null;
+function tone(freq, dur = 0.055, gain = 0.035, type = 'sine', slide = 0) {
+  if (!soundOn) return;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), t + dur);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const tick = () => tone(880, 0.045, 0.025, 'sine', -220);
+const tap = () => tone(520, 0.07, 0.04, 'triangle', -140);
+const confirm = () => { tone(660, 0.06, 0.03); setTimeout(() => tone(990, 0.08, 0.03), 55); };
+
+const titles = { selected: 'Selected work', case: 'Case work', visuals: 'Visuals', recognition: 'Recognition' };
+const grid = document.getElementById('grid');
+const count = document.getElementById('count');
+const title = document.getElementById('sectionTitle');
+
+function applyFilter(name) {
+  let shown = 0;
+  grid.querySelectorAll('[data-cat]').forEach(el => {
+    const on = el.dataset.cat.split(' ').includes(name);
+    el.hidden = !on;
+    if (on && el.classList.contains('card')) shown++;
+  });
+  title.textContent = titles[name];
+  count.textContent = shown + (shown === 1 ? ' item' : ' items');
+  document.querySelectorAll('.tab[data-filter]').forEach(b =>
+    b.classList.toggle('is-on', b.dataset.filter === name));
+}
+document.querySelectorAll('.tab[data-filter]').forEach(btn => {
+  btn.addEventListener('mouseenter', tick);
+  btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); tap(); });
+});
+if(grid) applyFilter('selected');
+
+const layoutBtn = document.getElementById('layoutBtn');
+if(layoutBtn) layoutBtn.addEventListener('click', () => {
+  const single = grid.classList.toggle('single');
+  grid.classList.toggle('split', !single);
+  layoutBtn.textContent = single ? '[Single]' : '[Split]';
+  layoutBtn.setAttribute('aria-pressed', String(single));
+  confirm();
+});
+
+const soundBtn = document.getElementById('soundBtn');
+function paintSound() {
+  soundBtn.textContent = soundOn ? '[Sound On]' : '[Sound Off]';
+  soundBtn.setAttribute('aria-pressed', String(soundOn));
+}
+paintSound();
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
+  paintSound(); confirm();
+});
+if(grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) tap(); });
