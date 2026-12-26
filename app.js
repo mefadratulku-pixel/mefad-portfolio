@@ -296,10 +296,12 @@ if (tabBar && tabs.length) {
 }
 function moveTabIndicator(btn) {
   if (!tabIndicator || !tabBar || !btn) return;
-  const x = btn.offsetLeft;
-  const w = btn.offsetWidth;
-  tabIndicator.style.setProperty('--tx', x + 'px');
-  tabIndicator.style.setProperty('--tw', w);
+  const barRect = tabBar.getBoundingClientRect();
+  const btnRect = btn.getBoundingClientRect();
+  const x = btnRect.left - barRect.left + tabBar.scrollLeft;
+  const w = btnRect.width;
+  tabIndicator.style.setProperty('--tx', x.toFixed(1) + 'px');
+  tabIndicator.style.setProperty('--tw', w.toFixed(1));
   tabIndicator.classList.add('ready');
 }
 window.addEventListener('resize', () => {

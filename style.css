@@ -242,18 +242,18 @@ button .ripple{
 }
 .tabs::-webkit-scrollbar{display:none}
 .tab-indicator{
-  position:absolute;left:0;bottom:4px;height:2px;width:1px;
-  background:var(--lime);border-radius:2px;pointer-events:none;
+  position:absolute;left:0;bottom:0;height:2px;width:1px;
+  background:#111;border-radius:0;pointer-events:none;
   transform-origin:0 50%;
   transform:translate3d(var(--tx,0px),0,0) scaleX(var(--tw,0));
-  transition:transform .42s var(--ease),opacity .25s var(--ease);
+  transition:transform .38s var(--ease),opacity .2s var(--ease);
   opacity:0;
 }
 .tab-indicator.ready{opacity:1}
 .tab{
   font-family:var(--mono);font-size:clamp(13px,1vw,14.5px);
-  padding:11px 2px;color:var(--muted);white-space:nowrap;
-  transition:color .25s var(--ease),transform .15s var(--ease-snappy);
+  padding:11px 2px 10px;color:var(--muted);white-space:nowrap;
+  transition:color .22s var(--ease),transform .15s var(--ease-snappy);
 }
 .tab.is-on{color:var(--ink)}
 .tab:active{transform:scale(.95)}
@@ -360,13 +360,13 @@ body[data-layout="single"] .ico-single{background:#333}
 }
 .contact a{color:#f5f5f5;text-underline-offset:4px;overflow-wrap:anywhere}
 
-/* Mobile portrait sits cleanly inside footer flow without covering text */
+/* Portrait always overlaps the dark About / white footer seam */
 .about-portrait{
-  position:relative;width:min(58vw,220px);margin:0;pointer-events:none;
+  position:relative;width:100%;margin:0;pointer-events:none;
 }
 .about-portrait::before{
-  content:"";position:absolute;left:8%;right:6%;top:22%;bottom:18%;z-index:-1;
-  background:radial-gradient(ellipse at 50% 52%,rgba(215,255,0,.82) 0%,rgba(215,255,0,.55) 48%,transparent 76%);
+  content:"";position:absolute;left:10%;right:8%;top:18%;bottom:24%;z-index:-1;
+  background:radial-gradient(ellipse at 50% 50%,rgba(215,255,0,.78) 0%,rgba(215,255,0,.48) 46%,transparent 74%);
   transform:rotate(-7deg);
   filter:blur(2px);
   border-radius:42% 58% 48% 52%;
@@ -377,12 +377,20 @@ body[data-layout="single"] .ico-single{background:#333}
 }
 footer{
   position:relative;max-width:var(--max-w);margin:auto;
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;
-  padding:28px var(--pad) 28px;color:var(--muted);font-size:13.5px;
-  border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;
+  padding:28px max(var(--pad),env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
+  color:var(--muted);font-size:13.5px;
+  border-top:0;
 }
-.footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;width:100%;justify-content:space-between}
-.footer-portrait{width:100%;display:flex;justify-content:flex-end;margin-bottom:8px}
+footer:has(.footer-portrait){
+  padding-top:44px;
+  padding-right:calc(clamp(138px,36vw,210px) + max(var(--pad),env(safe-area-inset-right)) + 16px);
+}
+.footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;width:100%;justify-content:space-between}
+.footer-portrait{
+  position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:0;
+  width:clamp(138px,36vw,210px);margin:0;z-index:2;pointer-events:none;
+}
 
 /* ---- Case study pages ---- */
 .case-page{max-width:860px;margin:auto;padding:clamp(32px,6vw,84px) var(--pad) clamp(60px,7vw,92px)}
@@ -510,22 +518,28 @@ footer{
   .about-index{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
 }
 
+/* ---- Tablet portrait scale ---- */
+@media(min-width:680px){
+  footer:has(.footer-portrait){
+    padding-top:60px;
+    padding-right:calc(clamp(200px,30vw,290px) + max(var(--pad),env(safe-area-inset-right)) + 24px);
+  }
+  .footer-portrait{width:clamp(200px,30vw,290px)}
+}
+
 /* ---- Laptop & desktop: side cutout portrait ---- */
 @media(min-width:900px){
   .about-grid{padding-right:min(36vw,480px)}
   .contact{padding-right:min(36vw,480px)}
   .footer-portrait{
-    position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:0;
-    width:clamp(280px,30vw,460px);margin:0;z-index:2;
+    width:clamp(280px,30vw,460px);
   }
-  .about-portrait{width:100%}
   footer{
-    border-top:0;
     padding:48px max(var(--pad),env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
   }
   footer:has(.footer-portrait){
     padding-top:72px;
-    padding-right:calc(clamp(280px,30vw,460px) + var(--pad) + 28px);
+    padding-right:calc(clamp(280px,30vw,460px) + max(var(--pad),env(safe-area-inset-right)) + 28px);
   }
   .footer-meta{justify-content:space-between}
 }
@@ -544,12 +558,13 @@ footer{
     transition:transform .4s var(--ease);
   }
   .top-links a:hover::after{transform:scaleX(1);transform-origin:left}
-  .tab,.open,.contact a,footer a{
+  .tab:hover{color:var(--ink)}
+  .open,.contact a,footer a{
     background-image:linear-gradient(var(--lime),var(--lime));
     background-repeat:no-repeat;background-size:0% 42%;background-position:0 88%;
     transition:background-size .32s var(--ease),color .25s var(--ease);
   }
-  .tab:hover,.open:hover,.contact a:hover,footer a:hover{background-size:100% 42%;color:var(--ink)}
+  .open:hover,.contact a:hover,footer a:hover{background-size:100% 42%;color:var(--ink)}
   .contact a:hover{color:#000}
   .cv-btn:hover{background:var(--lime);color:#000}
   #soundBtn:hover{
