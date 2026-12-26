@@ -429,20 +429,63 @@ if (soundBtn) {
   });
 }
 
-// Eye-soothing dual-wave liquid ripple + cursor-following silk sheen on CV button.
+// Jaw-dropping triple-wave liquid ripple + magnetic micro-pull on Download CV.
 const cvBtn = document.querySelector('.cv-btn');
 if (cvBtn && !REDUCED_MOTION && FINE_POINTER) {
   const glow = document.createElement('span');
   glow.className = 'cv-glow';
   glow.setAttribute('aria-hidden', 'true');
   cvBtn.appendChild(glow);
-  cvBtn.addEventListener('pointermove', e => {
+
+  const spawnCVWaves = (clientX, clientY) => {
+    const rect = cvBtn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.15;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    ['', 'ring', 'echo'].forEach(mod => {
+      const wave = document.createElement('span');
+      wave.className = mod ? `cv-ripple ${mod}` : 'cv-ripple';
+      wave.style.width = wave.style.height = size + 'px';
+      wave.style.left = x + 'px';
+      wave.style.top = y + 'px';
+      cvBtn.appendChild(wave);
+      wave.addEventListener('animationend', () => wave.remove(), { once: true });
+    });
+  };
+
+  let lastMoveWave = 0;
+  cvBtn.addEventListener('pointerenter', e => {
     const rect = cvBtn.getBoundingClientRect();
     cvBtn.style.setProperty('--gx', `${e.clientX - rect.left}px`);
     cvBtn.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+    spawnCVWaves(e.clientX, e.clientY);
+  });
+  cvBtn.addEventListener('pointermove', e => {
+    const rect = cvBtn.getBoundingClientRect();
+    const lx = e.clientX - rect.left;
+    const ly = e.clientY - rect.top;
+    cvBtn.style.setProperty('--gx', `${lx}px`);
+    cvBtn.style.setProperty('--gy', `${ly}px`);
+    // Subtle magnetic pull toward cursor
+    const mx = ((lx / rect.width) - 0.5) * 6;
+    const my = ((ly / rect.height) - 0.5) * 4;
+    cvBtn.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+    // Gentle trailing echo wave as cursor glides across
+    const now = performance.now();
+    if (now - lastMoveWave > 320) {
+      lastMoveWave = now;
+      const size = Math.max(rect.width, rect.height) * 1.4;
+      const echo = document.createElement('span');
+      echo.className = 'cv-ripple echo';
+      echo.style.width = echo.style.height = size + 'px';
+      echo.style.left = lx + 'px';
+      echo.style.top = ly + 'px';
+      cvBtn.appendChild(echo);
+      echo.addEventListener('animationend', () => echo.remove(), { once: true });
+    }
   }, { passive: true });
-  cvBtn.addEventListener('mouseenter', e => {
-    spawnLiquidRipple(cvBtn, e.clientX, e.clientY, 'cv-ripple', 2.25, true);
+  cvBtn.addEventListener('pointerleave', () => {
+    cvBtn.style.transform = '';
   });
 }
 
