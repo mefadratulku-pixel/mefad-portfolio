@@ -328,7 +328,7 @@ body[data-layout="single"] .ico-single{background:#333}
 .about{
   position:relative;scroll-margin-top:56px;
   background:#0a0a0a;color:#f5f5f5;
-  padding:clamp(60px,8vw,112px) var(--pad) clamp(56px,7vw,104px);
+  padding:clamp(60px,8vw,112px) var(--pad) clamp(128px,32vw,176px);
 }
 .about-grid{
   max-width:var(--max-w);margin:auto;
@@ -376,13 +376,14 @@ footer{
   border-top:0;
 }
 footer:has(.footer-portrait){
+  z-index:3;
   padding-top:44px;
-  padding-right:calc(clamp(138px,36vw,210px) + max(var(--pad),env(safe-area-inset-right)) + 16px);
+  padding-right:calc(clamp(150px,38vw,220px) + max(var(--pad),env(safe-area-inset-right)) + 16px);
 }
 .footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;width:100%;justify-content:space-between}
 .footer-portrait{
   position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:0;
-  width:clamp(138px,36vw,210px);margin:0;z-index:2;pointer-events:none;
+  width:clamp(150px,38vw,220px);margin:0;z-index:4;pointer-events:none;
 }
 
 /* ---- Case study pages ---- */
@@ -522,6 +523,7 @@ footer:has(.footer-portrait){
 
 /* ---- Laptop & desktop: side cutout portrait ---- */
 @media(min-width:900px){
+  .about{padding-bottom:clamp(56px,7vw,104px)}
   .about-grid{padding-right:min(36vw,480px)}
   .contact{padding-right:min(36vw,480px)}
   .footer-portrait{
