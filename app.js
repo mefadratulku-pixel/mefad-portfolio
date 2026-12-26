@@ -117,3 +117,74 @@ if (cvBtn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     clearInterval(rippleTimer); rippleTimer = null;
   });
 }
+
+// --- d-s.me feel: reveal, cursor pill, parallax, category fade ---
+document.body.dataset.layout = 'split';
+const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+}, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' }) : null;
+function armReveal() {
+  document.querySelectorAll('.card:not([hidden]), .awards:not([hidden])').forEach(el => {
+    if (!el.classList.contains('card')) el.classList.add('card');
+    if (revealIO) revealIO.observe(el); else el.classList.add('in');
+  });
+}
+armReveal();
+const _apply = applyFilter;
+applyFilter = function(name) {
+  if (!grid) return;
+  grid.classList.add('fading');
+  setTimeout(() => { _apply(name); armReveal(); requestAnimationFrame(() => grid.classList.remove('fading')); }, 180);
+};
+// rebind tabs to fading version
+document.querySelectorAll('.tab[data-filter]').forEach(btn => {
+  btn.onclick = () => { applyFilter(btn.dataset.filter); tap(); };
+});
+if (layoutBtn) layoutBtn.addEventListener('click', () => {
+  document.body.dataset.layout = grid.classList.contains('single') ? 'single' : 'split';
+  setTimeout(armReveal, 50);
+});
+// blue cursor pill following mouse over cards
+const pill = document.getElementById('cursorPill');
+if (pill && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  let px = 0, py = 0, tx = 0, ty = 0, pillOn = false;
+  window.addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+  (function loop() {
+    px += (tx - px) * 0.18; py += (ty - py) * 0.18;
+    pill.style.left = px + 'px'; pill.style.top = py + 'px';
+    requestAnimationFrame(loop);
+  })();
+  grid.addEventListener('mouseover', e => {
+    const card = e.target.closest('.card');
+    if (card && !card.hidden) {
+      const t = card.querySelector('h3');
+      pill.textContent = t ? t.textContent.trim() : 'View';
+      if (!pillOn) { px = tx; py = ty; }
+      pillOn = true; pill.classList.add('on');
+    }
+  });
+  grid.addEventListener('mouseleave', () => { pillOn = false; pill.classList.remove('on'); });
+  grid.addEventListener('mouseout', e => {
+    if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.card')) {
+      pillOn = false; pill.classList.remove('on');
+    }
+  });
+}
+// gentle parallax inside grey cards while scrolling
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let ticking = false;
+  const parallax = () => {
+    ticking = false;
+    const vh = window.innerHeight;
+    document.querySelectorAll('.card.in .thumb img').forEach(img => {
+      const r = img.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = (r.top + r.height / 2 - vh / 2) / vh;
+      img.style.setProperty('--par', (p * -14).toFixed(1) + 'px');
+    });
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(parallax); }
+  }, { passive: true });
+  parallax();
+}

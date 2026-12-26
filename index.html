@@ -5,13 +5,7 @@
 <meta property="og:title" content="Mefaduzzaman Ratul — Portfolio"><meta property="og:description" content="Editorial design, large-scale print data, and data visualization."><meta property="og:type" content="website"><meta property="og:url" content="https://portfolio.mefadratul.me/"><meta property="og:image" content="https://portfolio.mefadratul.me/assets/mefad-canva.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://portfolio.mefadratul.me/"><link rel="stylesheet" href="style.css"></head>
 <body>
 <header class="top"><a class="brand" href="#top">Mefaduzzaman Ratul</a>
-<nav aria-label="Sections">
-<button class="tab is-on" data-filter="selected">[Selected]</button>
-<button class="tab" data-filter="visuals">[Visuals]</button>
-<button class="tab" data-filter="recognition">[Recognition]</button>
-<a class="tab" href="#about">[About]</a>
-</nav>
-<div class="tools"><button id="layoutBtn" aria-pressed="false" title="Toggle split / single">[Split]</button><button id="soundBtn" aria-pressed="false" title="Toggle sound">[Sound Off]</button></div>
+<nav class="top-links" aria-label="Top"><a href="https://www.mefadratul.me/Mefaduzzaman_Ratul_CV.pdf" download>Resume</a><a href="#about">About</a><button id="soundBtn" aria-pressed="false" title="Toggle sound">[Sound Off]</button></nav>
 </header>
 <main id="top">
 <section class="hero">
@@ -21,7 +15,14 @@
 <p class="cv-row"><a class="cv-btn" href="https://www.mefadratul.me/Mefaduzzaman_Ratul_CV.pdf" download>Download CV <span aria-hidden="true">↓</span></a></p>
 <div class="hero-meta"><span>22 previews</span><span>Khulna, Bangladesh</span></div>
 </section>
-<section class="bar"><h2 id="sectionTitle">Selected work</h2><p id="count" class="mono"></p></section>
+<section class="bar"><h2 id="sectionTitle" class="sr">Selected work</h2>
+<nav class="tabs" aria-label="Sections">
+<button class="tab is-on" data-filter="selected">[Selected]</button>
+<button class="tab" data-filter="visuals">[Visuals]</button>
+<button class="tab" data-filter="recognition">[Recognition]</button>
+</nav><p id="count" class="sr"></p>
+<div class="tools"><button id="layoutBtn" aria-pressed="false" title="Toggle split / single" aria-label="Toggle split or single view"><span class="ico ico-single"></span><span class="ico ico-split"></span></button></div></section>
+<div id="cursorPill" aria-hidden="true"></div>
 <section id="grid" class="grid split" aria-live="polite">
 <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/envelope-mathematics-23.jpg" width="1600" height="900" alt="Envelope, Mathematics 23" loading="lazy"></div><div class="meta"><span>01</span><span>45.5 / 15.2 / 39.3</span></div><h3>Envelope, Mathematics 23</h3><p>Niladri Lake field survey and data analysis, group cover design</p></article>
 <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/ku-golden-ratio-bangla-typography.jpg" width="812" height="1214" alt="KU Golden Ratio" loading="lazy"></div><div class="meta"><span>02</span><span>38.7 / 31.0 / 30.3</span></div><h3>KU Golden Ratio</h3><p>Bangla typography poster with golden ratio construction</p></article>
