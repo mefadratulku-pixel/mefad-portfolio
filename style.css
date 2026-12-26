@@ -182,11 +182,37 @@ button .ripple{
   transition:border-color .25s var(--ease);
 }
 .bar.is-stuck{border-bottom-color:rgba(0,0,0,.07)}
+/* Cross-document View Transitions for seamless case study navigation */
+@view-transition{navigation:auto}
+
+/* Ultra-quiet reading progress hairline on case study pages */
+#readProgress{
+  position:fixed;top:0;left:0;width:100%;height:2px;z-index:80;
+  pointer-events:none;background:transparent;
+}
+#readProgress::after{
+  content:"";display:block;width:100%;height:100%;
+  background:var(--lime);
+  transform-origin:0 50%;
+  transform:scaleX(var(--p,0));
+  transition:transform .08s linear;
+}
+
 .tabs{
+  position:relative;
   display:flex;gap:clamp(12px,2vw,24px);flex-wrap:nowrap;
   overflow-x:auto;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;
 }
 .tabs::-webkit-scrollbar{display:none}
+.tab-indicator{
+  position:absolute;left:0;bottom:4px;height:2px;width:1px;
+  background:var(--lime);border-radius:2px;pointer-events:none;
+  transform-origin:0 50%;
+  transform:translate3d(var(--tx,0px),0,0) scaleX(var(--tw,0));
+  transition:transform .42s var(--ease),opacity .25s var(--ease);
+  opacity:0;
+}
+.tab-indicator.ready{opacity:1}
 .tab{
   font-family:var(--mono);font-size:clamp(13px,1vw,14.5px);
   padding:11px 2px;color:var(--muted);white-space:nowrap;
@@ -231,6 +257,7 @@ body[data-layout="single"] .ico-single{background:#333}
   font-family:var(--mono);font-size:11.5px;color:var(--muted);
   margin:10px 2px 2px;font-variant-numeric:tabular-nums;
 }
+.meta .ratio{color:#9a9a9a;font-size:11px;letter-spacing:.01em}
 .card h3{
   font-size:14.5px;font-weight:520;
   letter-spacing:-.012em;margin:2px 2px 2px;line-height:1.35;color:var(--ink);
@@ -489,6 +516,10 @@ footer{
   .card:hover .thumb img{transform:scale(1.028)}
   .card h3{transition:transform .35s var(--ease)}
   .card:hover h3{transform:translateX(2px)}
+  .card:not(.case-card) p{transition:color .3s var(--ease)}
+  .card:not(.case-card):hover p{color:#333}
+  .card .meta .ratio{opacity:.55;transition:opacity .3s var(--ease)}
+  .card:hover .meta .ratio{opacity:1}
   #cursorPill{
     display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;
     background:var(--lime);color:#000;

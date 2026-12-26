@@ -275,11 +275,82 @@ function armReveal() {
 }
 
 function paintTabs(name) {
+  let activeBtn = null;
   tabs.forEach(b => {
     const on = b.dataset.filter === name;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
+    if (on) activeBtn = b;
   });
+  moveTabIndicator(activeBtn);
+}
+
+// Gliding lime highlighter indicator under the active tab.
+const tabBar = document.querySelector('.tabs');
+let tabIndicator = null;
+if (tabBar && tabs.length) {
+  tabIndicator = document.createElement('span');
+  tabIndicator.className = 'tab-indicator';
+  tabIndicator.setAttribute('aria-hidden', 'true');
+  tabBar.appendChild(tabIndicator);
+}
+function moveTabIndicator(btn) {
+  if (!tabIndicator || !tabBar || !btn) return;
+  const x = btn.offsetLeft;
+  const w = btn.offsetWidth;
+  tabIndicator.style.setProperty('--tx', x + 'px');
+  tabIndicator.style.setProperty('--tw', w);
+  tabIndicator.classList.add('ready');
+}
+window.addEventListener('resize', () => {
+  const active = tabs.find(b => b.classList.contains('is-on'));
+  if (active) moveTabIndicator(active);
+}, { passive: true });
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    const active = tabs.find(b => b.classList.contains('is-on'));
+    if (active) moveTabIndicator(active);
+  });
+}
+
+// Mathematical print-slug ratio metadata on visual cards (e.g. 16:9, 4:5, 1:1).
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+function formatRatio(w, h) {
+  if (!w || !h) return '';
+  const g = gcd(w, h);
+  const rw = Math.round(w / g), rh = Math.round(h / g);
+  if (rw <= 20 && rh <= 20) return `${rw}:${rh}`;
+  return (w / h).toFixed(2) + ':1';
+}
+items.forEach(el => {
+  if (!el.classList.contains('card') || el.classList.contains('case-card')) return;
+  const meta = el.querySelector('.meta');
+  const img = el.querySelector('img');
+  if (!meta || !img || meta.querySelector('.ratio')) return;
+  const w = parseInt(img.getAttribute('width'), 10);
+  const h = parseInt(img.getAttribute('height'), 10);
+  const label = formatRatio(w, h);
+  if (!label) return;
+  const s = document.createElement('span');
+  s.className = 'ratio';
+  s.textContent = label;
+  meta.appendChild(s);
+});
+
+// Quiet reading progress hairline on case study pages.
+if (document.querySelector('.case-page')) {
+  const prog = document.createElement('div');
+  prog.id = 'readProgress';
+  prog.setAttribute('aria-hidden', 'true');
+  document.body.prepend(prog);
+  const updateProg = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    prog.style.setProperty('--p', p.toFixed(4));
+  };
+  window.addEventListener('scroll', updateProg, { passive: true });
+  window.addEventListener('resize', updateProg, { passive: true });
+  updateProg();
 }
 
 function doFilter(name) {
