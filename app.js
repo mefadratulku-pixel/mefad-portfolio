@@ -529,24 +529,6 @@ if (soundBtn) {
   });
 }
 
-// Interactive primary tools dock: live readout label + tactile sound.
-const stackDock = document.querySelector('.stack-dock');
-if (stackDock) {
-  const readout = stackDock.querySelector('.stack-readout');
-  const toolBtns = [...stackDock.querySelectorAll('.stack-ico[data-tool]')];
-  let pinned = null;
-  const showLabel = txt => { if (readout) readout.textContent = txt || 'TOOLS'; };
-  toolBtns.forEach(btn => {
-    btn.addEventListener('pointerenter', () => showLabel(btn.dataset.tool), { passive: true });
-    btn.addEventListener('pointerleave', () => showLabel(pinned ? pinned.dataset.tool : 'TOOLS'), { passive: true });
-    btn.addEventListener('click', () => {
-      toolBtns.forEach(b => b.classList.remove('is-active'));
-      if (pinned === btn) { pinned = null; showLabel('TOOLS'); }
-      else { pinned = btn; btn.classList.add('is-active'); showLabel(btn.dataset.tool); }
-    });
-  });
-}
-
 // Stable Download CV button with a slow, eye-soothing lime ripple fill.
 const cvBtn = document.querySelector('.cv-btn');
 if (cvBtn) {
@@ -624,8 +606,6 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       setTag(b.textContent.trim().replace(/[\[\]]/g, ''), true);
     } else if (e.target.closest && e.target.closest('#layoutBtn')) {
       setTag(document.body.dataset.layout === 'single' ? 'Split View' : 'Single View', true);
-    } else if (e.target.closest && e.target.closest('.stack-ico[data-tool]')) {
-      setTag(e.target.closest('.stack-ico[data-tool]').dataset.tool, true);
     } else if (e.target.closest && e.target.closest('a, button')) {
       setTag('Open', true);
     } else {
