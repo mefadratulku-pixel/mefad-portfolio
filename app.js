@@ -9,7 +9,8 @@
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE_POINTER = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-let soundOn = localStorage.getItem('portfolio-sound') !== 'off';
+const SOUND_KEY = 'portfolio-sound-v2';
+let soundOn = localStorage.getItem(SOUND_KEY) !== 'off';
 let ctx = null, master = null, verb = null;
 
 function ensureAudio() {
@@ -36,22 +37,26 @@ function ensureAudio() {
     master.connect(lpf).connect(comp).connect(ctx.destination);
 
     // Tight stereo room early reflections (0.18s velvet decay) for natural depth.
-    const dur = 0.18;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = ir.getChannelData(ch);
-      for (let i = 0; i < len; i++) {
-        const t = i / len;
-        const env = Math.pow(1 - t, 4.2) * (1 - Math.exp(-t * 40));
-        d[i] = (Math.random() * 2 - 1) * env;
+    try {
+      const dur = 0.18;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const env = Math.pow(1 - t, 4.2) * (1 - Math.exp(-t * 40));
+          d[i] = (Math.random() * 2 - 1) * env;
+        }
       }
+      verb = ctx.createConvolver();
+      verb.buffer = ir;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.16;
+      verb.connect(wet).connect(lpf);
+    } catch {
+      verb = null;
     }
-    verb = ctx.createConvolver();
-    verb.buffer = ir;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.16;
-    verb.connect(wet).connect(lpf);
   }
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
@@ -194,8 +199,11 @@ function playToggle(enabled) {
 }
 
 if (FINE_POINTER) {
-  document.querySelectorAll('.tab, .top-links a, .top-links button, .cv-btn')
-    .forEach(el => el.addEventListener('mouseenter', playHover));
+  document.addEventListener('pointerenter', e => {
+    if (e.target && e.target.matches && e.target.matches('.tab, .top-links a, .top-links button, .cv-btn, .card')) {
+      playHover();
+    }
+  }, true);
 }
 
 // Helper: spawns a smooth, dual-wave liquid ripple centered at (clientX, clientY).
@@ -467,7 +475,7 @@ paintSound();
 if (soundBtn) {
   soundBtn.addEventListener('click', () => {
     soundOn = !soundOn;
-    localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
+    localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off');
     paintSound();
     playToggle(soundOn);
   });
