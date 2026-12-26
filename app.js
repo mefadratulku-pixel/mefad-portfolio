@@ -16,7 +16,7 @@ const tick = () => tone(880, 0.045, 0.025, 'sine', -220);
 const tap = () => tone(520, 0.07, 0.04, 'triangle', -140);
 const confirm = () => { tone(660, 0.06, 0.03); setTimeout(() => tone(990, 0.08, 0.03), 55); };
 
-const titles = { selected: 'Selected work', case: 'Case work', visuals: 'Visuals', recognition: 'Recognition' };
+const titles = { selected: 'Selected work', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
 const count = document.getElementById('count');
 const title = document.getElementById('sectionTitle');
