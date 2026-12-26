@@ -332,6 +332,11 @@ body[data-layout="single"] .ico-single{background:#333}
 }
 .index-col:first-child li + li{border-top:1px solid #181818}
 .index-col li span{color:#888;font-size:12.5px}
+.index-col li span a{
+  color:#c8c8c8;text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:#444;transition:color .2s var(--ease),text-decoration-color .2s var(--ease);
+}
+.index-col li span a:hover{color:var(--lime);text-decoration-color:var(--lime)}
 /* Compact clean pills for Tools & Data on mobile */
 .index-col:not(:first-child) ul{
   display:flex;flex-wrap:wrap;gap:8px;
