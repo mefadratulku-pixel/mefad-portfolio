@@ -616,35 +616,39 @@ footer:has(.footer-portrait){
     white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis;
     will-change:transform,opacity;
   }
-  #cursorPill.on{opacity:1;transform:translate3d(var(--cx,0px),var(--cy,0px),0) translate(14px,18px) scale(1)}
+  #cursorPill{display:none!important}
 
-  /* Minimal sharp-corner custom cursor (desktop fine pointer only) */
+  /* Sharp Figma-style collaborator cursor (desktop fine pointer only) */
   body.has-cursor,
   body.has-cursor a,
   body.has-cursor button,
   body.has-cursor .card{cursor:none}
-  .cursor-dot,
-  .cursor-ring{
-    position:fixed;left:0;top:0;z-index:99;pointer-events:none;
-    opacity:0;mix-blend-mode:difference;will-change:transform,opacity;
-    transition:opacity .2s var(--ease),width .24s var(--ease),height .24s var(--ease),background-color .2s var(--ease);
+  .figma-cursor{
+    position:fixed;left:0;top:0;z-index:120;pointer-events:none;
+    display:flex;align-items:flex-start;gap:0;
+    transform:translate3d(var(--fx,-60px),var(--fy,-60px),0);
+    opacity:0;transition:opacity .18s var(--ease);
+    will-change:transform,opacity;
   }
-  .cursor-dot{
-    width:6px;height:6px;background:#fff;
-    transform:translate3d(var(--mx,-40px),var(--my,-40px),0) translate(-50%,-50%);
+  .figma-cursor.on{opacity:1}
+  .figma-cursor svg{
+    width:20px;height:20px;flex:none;display:block;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));
+    transform-origin:3px 2px;
+    transition:transform .14s var(--ease-snappy);
   }
-  .cursor-ring{
-    width:26px;height:26px;border:1px solid #fff;background:transparent;
-    transform:translate3d(var(--rx,-40px),var(--ry,-40px),0) translate(-50%,-50%);
+  .figma-cursor.down svg{transform:scale(.86)}
+  .figma-tag{
+    margin:15px 0 0 -2px;
+    background:#111;color:#fff;
+    font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.01em;
+    line-height:1;padding:5px 8px;border-radius:0;white-space:nowrap;
+    max-width:220px;overflow:hidden;text-overflow:ellipsis;
+    transition:background-color .2s var(--ease),color .2s var(--ease);
   }
-  .cursor-dot.on,
-  .cursor-ring.on{opacity:1}
-  .cursor-ring.hover{
-    width:40px;height:40px;background:rgba(215,255,0,.18);
+  .figma-cursor.active .figma-tag{
+    background:var(--lime);color:#000;
   }
-  .cursor-ring.down{width:18px;height:18px}
-  .cursor-dot.down{transform:translate3d(var(--mx,-40px),var(--my,-40px),0) translate(-50%,-50%) scale(.75)}
-  .cursor-ring.hidden-card{opacity:0!important}
 }
 
 @media(prefers-reduced-motion:reduce){

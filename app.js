@@ -522,104 +522,50 @@ if (!REDUCED_MOTION && FINE_POINTER) {
   });
 }
 
-// GPU-accelerated cursor pill (runs rAF only while moving, stops when settled).
-const pill = document.getElementById('cursorPill');
-if (pill && grid && FINE_POINTER) {
-  let px = 0, py = 0, tx = 0, ty = 0, rafId = 0, pillOn = false;
-  const tick = () => {
-    px += (tx - px) * 0.2;
-    py += (ty - py) * 0.2;
-    pill.style.setProperty('--cx', px.toFixed(1) + 'px');
-    pill.style.setProperty('--cy', py.toFixed(1) + 'px');
-    if (Math.abs(tx - px) > 0.2 || Math.abs(ty - py) > 0.2) {
-      rafId = requestAnimationFrame(tick);
-    } else {
-      rafId = 0;
-    }
+// ---- Figma-style sharp collaborator cursor (desktop fine pointer only) ----
+if (FINE_POINTER && !REDUCED_MOTION) {
+  const fc = document.createElement('div');
+  fc.className = 'figma-cursor';
+  fc.setAttribute('aria-hidden', 'true');
+  fc.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 2.5L20 11.2L12.1 13.1L8.9 20.8L4 2.5Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="miter"/></svg><span class="figma-tag">Mefad</span>`;
+  document.body.appendChild(fc);
+  document.body.classList.add('has-cursor');
+  const tag = fc.querySelector('.figma-tag');
+
+  let visible = false, lastLabel = 'Mefad', lastActive = false;
+  const setTag = (text, active) => {
+    if (text !== lastLabel) { tag.textContent = text; lastLabel = text; }
+    if (active !== lastActive) { fc.classList.toggle('active', active); lastActive = active; }
   };
-  const kick = () => { if (!rafId) rafId = requestAnimationFrame(tick); };
-  window.addEventListener('mousemove', e => {
-    tx = e.clientX;
-    ty = e.clientY;
-    if (pillOn) kick();
-  }, { passive: true });
-  grid.addEventListener('mouseover', e => {
-    const card = e.target.closest('.card');
+
+  window.addEventListener('pointermove', e => {
+    fc.style.setProperty('--fx', (e.clientX - 3) + 'px');
+    fc.style.setProperty('--fy', (e.clientY - 2) + 'px');
+    if (!visible) { visible = true; fc.classList.add('on'); }
+    const card = e.target.closest && e.target.closest('.card');
     if (card && !card.hidden) {
       const t = card.querySelector('h3');
-      pill.textContent = t ? t.textContent.trim() : 'View';
-      if (!pillOn) {
-        px = tx; py = ty;
-        pill.style.setProperty('--cx', px.toFixed(1) + 'px');
-        pill.style.setProperty('--cy', py.toFixed(1) + 'px');
-      }
-      pillOn = true;
-      pill.classList.add('on');
-      kick();
-    }
-  });
-  grid.addEventListener('mouseleave', () => { pillOn = false; pill.classList.remove('on'); });
-  grid.addEventListener('mouseout', e => {
-    if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.card')) {
-      pillOn = false;
-      pill.classList.remove('on');
-    }
-  });
-}
-
-// ---- Sharp-corner architectural custom cursor (desktop fine pointer only) ----
-if (FINE_POINTER && !REDUCED_MOTION) {
-  const dot = document.createElement('div');
-  dot.className = 'cursor-dot';
-  dot.setAttribute('aria-hidden', 'true');
-  const ring = document.createElement('div');
-  ring.className = 'cursor-ring';
-  ring.setAttribute('aria-hidden', 'true');
-  document.body.append(dot, ring);
-  document.body.classList.add('has-cursor');
-
-  let mx = -40, my = -40, rx = -40, ry = -40, cRaf = 0, visible = false;
-  const tickCursor = () => {
-    rx += (mx - rx) * 0.18;
-    ry += (my - ry) * 0.18;
-    ring.style.setProperty('--rx', rx.toFixed(1) + 'px');
-    ring.style.setProperty('--ry', ry.toFixed(1) + 'px');
-    if (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2) {
-      cRaf = requestAnimationFrame(tickCursor);
+      setTag(t ? t.textContent.trim() : 'View', true);
+    } else if (e.target.closest && e.target.closest('.cv-btn')) {
+      setTag('Download CV', true);
+    } else if (e.target.closest && e.target.closest('#soundBtn')) {
+      setTag(soundOn ? 'Mute' : 'Sound On', true);
+    } else if (e.target.closest && e.target.closest('.tab')) {
+      const b = e.target.closest('.tab');
+      setTag(b.textContent.trim().replace(/[\[\]]/g, ''), true);
+    } else if (e.target.closest && e.target.closest('#layoutBtn')) {
+      setTag(document.body.dataset.layout === 'single' ? 'Split View' : 'Single View', true);
+    } else if (e.target.closest && e.target.closest('a, button')) {
+      setTag('Open', true);
     } else {
-      cRaf = 0;
+      setTag('Mefad', false);
     }
-  };
-  const kickCursor = () => { if (!cRaf) cRaf = requestAnimationFrame(tickCursor); };
-
-  window.addEventListener('mousemove', e => {
-    mx = e.clientX; my = e.clientY;
-    dot.style.setProperty('--mx', mx + 'px');
-    dot.style.setProperty('--my', my + 'px');
-    if (!visible) {
-      rx = mx; ry = my;
-      visible = true;
-      dot.classList.add('on');
-      ring.classList.add('on');
-    }
-    const overCard = grid && e.target.closest && e.target.closest('.card');
-    const overUI = e.target.closest && e.target.closest('a, button, .tab');
-    ring.classList.toggle('hidden-card', Boolean(overCard && pill && pill.classList.contains('on')));
-    ring.classList.toggle('hover', Boolean(overUI && !overCard));
-    kickCursor();
   }, { passive: true });
 
   document.addEventListener('mouseleave', () => {
     visible = false;
-    dot.classList.remove('on');
-    ring.classList.remove('on');
+    fc.classList.remove('on');
   });
-  window.addEventListener('mousedown', () => {
-    dot.classList.add('down');
-    ring.classList.add('down');
-  }, { passive: true });
-  window.addEventListener('mouseup', () => {
-    dot.classList.remove('down');
-    ring.classList.remove('down');
-  }, { passive: true });
+  window.addEventListener('mousedown', () => fc.classList.add('down'), { passive: true });
+  window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
