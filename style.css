@@ -41,7 +41,7 @@ img{max-width:100%}
 .tabs{display:flex;gap:14px;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
 .tab{font-family:var(--mono);font-size:14px;padding:12px 2px;color:var(--muted);white-space:nowrap;transition:color .3s,transform .15s}
-.tab.is-on{color:var(--ink);background:linear-gradient(transparent 58%,var(--lime) 58%,var(--lime) 92%,transparent 92%)}
+.tab.is-on{color:#000}
 .tab:active{transform:scale(.94)}
 .tools{display:none}/* split/single is a no-op in the one-column phone layout */
 #layoutBtn{display:flex;gap:8px;align-items:center;padding:12px 2px}
@@ -186,7 +186,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .card{cursor:pointer}
  /* lime hover highlight, marker sweep like the cover */
  .tab,.top-links a,.open,.contact a,footer a{background-image:linear-gradient(var(--lime),var(--lime));background-repeat:no-repeat;background-size:0% 42%;background-position:0 88%;transition:background-size .35s var(--ease),color .3s}
- .tab.is-on{background-size:100% 42%}
  .tab:hover,.top-links a:hover,.open:hover,.contact a:hover,footer a:hover{background-size:100% 42%}
  .card:hover h3{background-image:linear-gradient(var(--lime),var(--lime));background-repeat:no-repeat;background-size:100% 42%;background-position:0 88%}
  .cv-btn:hover{background:var(--lime);color:#000}
