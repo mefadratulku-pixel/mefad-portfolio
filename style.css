@@ -51,8 +51,8 @@ body[data-layout="single"] .ico-single{background:#555}
 .card{margin:0;width:100%;opacity:0;transform:translateY(34px) scale(.988);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .card.in{opacity:1;transform:none}
 .card[hidden],.awards[hidden]{display:none}
-.thumb{background:var(--surface);border-radius:16px;min-height:min(78vw,380px);display:flex;align-items:center;justify-content:center;padding:36px 24px;overflow:hidden}
-.thumb img{max-width:94%;max-height:320px;width:auto;height:auto;display:block;object-fit:contain;border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.14);transform:translateY(var(--par,0px)) scale(1);transition:transform .7s var(--ease)}
+.thumb{border-radius:16px;overflow:hidden;line-height:0;background:#eee}
+.thumb img{width:100%;height:auto;display:block;transform:scale(1);transition:transform .8s var(--ease)}
 .meta{display:flex;justify-content:space-between;gap:16px;font-family:var(--mono);font-size:13px;color:var(--muted);margin:16px 4px 4px}
 .card h3{font-size:17px;font-weight:550;letter-spacing:-.015em;margin:4px}
 .card p{margin:0 4px;font-size:15px;color:#555}
@@ -112,9 +112,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .grid{gap:28px;padding-bottom:90px}
  .grid.single{max-width:980px}
  .col{gap:56px}
- .thumb{min-height:520px;padding:64px 56px;border-radius:18px}
- .grid.single .thumb{min-height:620px}
- .thumb img{max-width:82%;max-height:430px}
+ .thumb{border-radius:18px}
  .meta{margin-top:18px}
  .awards{border-radius:18px;padding:14px 30px}
  .award{grid-template-columns:1.2fr 2fr auto;gap:18px;padding:18px 0}
@@ -134,7 +132,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
 }
 @media(hover:hover) and (pointer:fine){
  .card{cursor:none}
- .card:hover .thumb img{transform:translateY(var(--par,0px)) scale(1.035)}
+ .card:hover .thumb img{transform:scale(1.03)}
  #cursorPill{display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--blue);color:#fff;font-size:14px;font-weight:600;letter-spacing:-.01em;padding:9px 18px;border-radius:999px;opacity:0;transform:translate(-50%,-50%) scale(.7);transition:opacity .25s var(--ease),scale .25s var(--ease);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
  #cursorPill.on{opacity:1;scale:1}
 }

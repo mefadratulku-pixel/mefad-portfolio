@@ -1,20 +1,32 @@
-// Original WebAudio micro-sounds. No audio files, nothing copied.
+// One premium sound only: a soft low thock on click. No hover ticks.
 let soundOn = localStorage.getItem('portfolio-sound') === 'on';
 let ctx = null;
-function tone(freq, dur = 0.055, gain = 0.035, type = 'sine', slide = 0) {
+function thock() {
   if (!soundOn) return;
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
-  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), t + dur);
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  const t = ctx.currentTime;
+  // low body: sine dropping 150 -> 72 Hz
+  const o = ctx.createOscillator(), og = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(72, t + 0.11);
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(0.16, t + 0.008);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.16);
+  // soft attack: short filtered noise, like a fingertip on wood
+  const len = Math.floor(ctx.sampleRate * 0.03);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.05, t);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+  src.connect(lp).connect(ng).connect(ctx.destination); src.start(t);
 }
-const tick = () => tone(880, 0.045, 0.025, 'sine', -220);
-const tap = () => tone(520, 0.07, 0.04, 'triangle', -140);
-const confirm = () => { tone(660, 0.06, 0.03); setTimeout(() => tone(990, 0.08, 0.03), 55); };
 
 const titles = { selected: 'Selected work', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
@@ -60,8 +72,7 @@ function applyFilter(name) {
     b.classList.toggle('is-on', b.dataset.filter === name));
 }
 document.querySelectorAll('.tab[data-filter]').forEach(btn => {
-  btn.addEventListener('mouseenter', tick);
-  btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); tap(); });
+  btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); thock(); });
 });
 if(grid) applyFilter('selected');
 
@@ -71,7 +82,7 @@ if(layoutBtn) layoutBtn.addEventListener('click', () => {
   grid.classList.toggle('split', !single);
   layoutBtn.setAttribute('aria-pressed', String(single));
   layoutMasonry();
-  confirm();
+  thock();
 });
 
 const soundBtn = document.getElementById('soundBtn');
@@ -83,9 +94,9 @@ paintSound();
 soundBtn.addEventListener('click', () => {
   soundOn = !soundOn;
   localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
-  paintSound(); confirm();
+  paintSound(); thock();
 });
-if(grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) tap(); });
+if(grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) thock(); });
 
 // Hover ripple on the Download CV button, repeating while hovered.
 const cvBtn = document.querySelector('.cv-btn');
@@ -137,7 +148,7 @@ applyFilter = function(name) {
 };
 // rebind tabs to fading version
 document.querySelectorAll('.tab[data-filter]').forEach(btn => {
-  btn.onclick = () => { applyFilter(btn.dataset.filter); tap(); };
+  btn.onclick = () => { applyFilter(btn.dataset.filter); thock(); };
 });
 if (layoutBtn) layoutBtn.addEventListener('click', () => {
   document.body.dataset.layout = grid.classList.contains('single') ? 'single' : 'split';
@@ -168,22 +179,4 @@ if (pill && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
       pillOn = false; pill.classList.remove('on');
     }
   });
-}
-// gentle parallax inside grey cards while scrolling
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let ticking = false;
-  const parallax = () => {
-    ticking = false;
-    const vh = window.innerHeight;
-    document.querySelectorAll('.card.in .thumb img').forEach(img => {
-      const r = img.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) return;
-      const p = (r.top + r.height / 2 - vh / 2) / vh;
-      img.style.setProperty('--par', (p * -14).toFixed(1) + 'px');
-    });
-  };
-  window.addEventListener('scroll', () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(parallax); }
-  }, { passive: true });
-  parallax();
 }
