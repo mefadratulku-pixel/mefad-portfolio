@@ -28,7 +28,7 @@ function thock() {
   src.connect(lp).connect(ng).connect(ctx.destination); src.start(t);
 }
 
-const titles = { selected: 'Selected work', visuals: 'Visuals', recognition: 'Recognition' };
+const titles = { selected: 'Selected work', case: 'Case studies', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
 const bar = document.querySelector('.bar');
 const count = document.getElementById('count');
