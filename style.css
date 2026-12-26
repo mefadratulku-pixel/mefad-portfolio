@@ -71,6 +71,23 @@ body[data-layout="single"] .ico-single{background:#555}
 .case-facts{list-style:none;padding:0;margin:0}
 .case-facts li{display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
 .case-facts li:last-child{border:0}.case-facts span{color:#666;text-align:right}
+/* case visuals: real facts only, black square mono system */
+.case-stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0 8px}
+.case-stats div{background:var(--paper);padding:20px 18px}
+.case-stats strong{display:block;font-family:var(--mono);font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1}
+.case-stats span{display:block;margin-top:8px;font-size:13px;color:#666;line-height:1.4}
+.case-flow{display:grid;grid-template-columns:1fr;gap:14px;margin:8px 0 28px}
+.flow-col{padding:20px;background:var(--surface)}
+.flow-new{background:#000;color:#fff}
+.flow-label{font-family:var(--mono);font-size:13px;margin:0 0 14px}
+.flow-old .flow-label{color:#888}
+.flow-col ol{margin:0;padding:0;list-style:none;counter-reset:step}
+.flow-col li{counter-increment:step;display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.flow-new li{border-top-color:#2a2a2a}
+.flow-col li::before{content:counter(step,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:#999;padding-top:2px;flex:none}
+.case-loop{display:flex;flex-direction:column;gap:10px;margin:8px 0 28px;padding:20px;border:1px solid var(--ink)}
+.case-loop span{font-size:15px;line-height:1.45}
+.case-loop i{font-style:normal;font-family:var(--mono);color:#999;transform:rotate(90deg);width:1em;line-height:1}
 
 /* recognition */
 .awards{background:var(--surface);border-radius:16px;padding:6px 20px;width:100%}
@@ -141,6 +158,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .case-page h1{font-size:34px;margin:18px 0}
  .case-page section{padding:26px 0}
  .case-page p{font-size:17px}
+ .case-stats{grid-template-columns:repeat(4,1fr)}
+ .case-stats strong{font-size:36px}
+ .case-flow{grid-template-columns:1fr 1fr}
+ .case-loop{flex-direction:row;align-items:center;gap:16px}
+ .case-loop span{flex:1}
+ .case-loop i{transform:none}
 }
 @media(hover:hover) and (pointer:fine){
  .card{cursor:none}
