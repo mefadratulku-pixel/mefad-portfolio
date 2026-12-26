@@ -1,6 +1,6 @@
 /* Mobile-first: base styles are the phone design.
    Desktop is layered on with min-width queries only. */
-:root{--paper:#fff;--ink:#111;--muted:#9a9a9a;--surface:#f2f2f2;--line:#e7e7e7;--blue:#0b6bff;--pad:20px;--font:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--paper:#fff;--ink:#111;--muted:#9a9a9a;--surface:#f2f2f2;--line:#e7e7e7;--pad:20px;--font:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font-size:16px;line-height:1.5;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -57,7 +57,7 @@ body[data-layout="single"] .ico-single{background:#555}
 .card h3{font-size:17px;font-weight:550;letter-spacing:-.015em;margin:4px}
 .card p{margin:0 4px;font-size:15px;color:#555}
 
-/* blue cursor pill: desktop pointer only */
+/* black square mono cursor label: desktop pointer only */
 #cursorPill{display:none}
 
 /* recognition */
@@ -133,7 +133,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
 @media(hover:hover) and (pointer:fine){
  .card{cursor:none}
  .card:hover .thumb img{transform:scale(1.03)}
- #cursorPill{display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--blue);color:#fff;font-size:14px;font-weight:600;letter-spacing:-.01em;padding:9px 18px;border-radius:999px;opacity:0;transform:translate(-50%,-50%) scale(.7);transition:opacity .25s var(--ease),scale .25s var(--ease);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+ #cursorPill{display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#000;color:#fff;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.01em;padding:8px 12px;border-radius:0;opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s var(--ease),scale .25s var(--ease);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
  #cursorPill.on{opacity:1;scale:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.card{opacity:1;transform:none}.cv-ripple{display:none}}

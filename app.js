@@ -154,7 +154,7 @@ if (layoutBtn) layoutBtn.addEventListener('click', () => {
   document.body.dataset.layout = grid.classList.contains('single') ? 'single' : 'split';
   setTimeout(armReveal, 50);
 });
-// blue cursor pill following mouse over cards
+// black square mono cursor label following mouse over cards
 const pill = document.getElementById('cursorPill');
 if (pill && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
   let px = 0, py = 0, tx = 0, ty = 0, pillOn = false;
