@@ -599,6 +599,8 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       setTag(b.textContent.trim().replace(/[\[\]]/g, ''), true);
     } else if (e.target.closest && e.target.closest('#layoutBtn')) {
       setTag(document.body.dataset.layout === 'single' ? 'Split View' : 'Single View', true);
+    } else if (e.target.closest && e.target.closest('.stack-ico[data-tool]')) {
+      setTag(e.target.closest('.stack-ico[data-tool]').dataset.tool, true);
     } else if (e.target.closest && e.target.closest('a, button')) {
       setTag('Open', true);
     } else {
