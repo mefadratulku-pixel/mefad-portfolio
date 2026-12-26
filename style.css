@@ -142,29 +142,14 @@ img{max-width:100%;display:block}
   opacity:1;
 }
 
-/* Canvas-rendered PixelFX multi-wave ripple overlay (60-120fps, zero DOM bloat) */
-.px-canvas{
-  position:absolute;inset:0;width:100%;height:100%;
-  pointer-events:none;z-index:3;display:block;
-  image-rendering:pixelated;
+/* Subtle gallery-grade matte sheen on card hover (never obscures artwork) */
+.thumb{position:relative}
+.thumb::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(420px circle at var(--sx,50%) var(--sy,50%),rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 68%);
+  transition:opacity .65s cubic-bezier(.16,1,.3,1);
 }
-.px-wave{
-  position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;
-}
-.px-cell{
-  position:absolute;pointer-events:none;
-  width:var(--px,10px);height:var(--px,10px);
-  background:var(--px-c,rgba(255,255,255,.32));
-  transform:translate(-50%,-50%) scale(0);
-  opacity:0;
-  animation:px-ripple .78s cubic-bezier(.16,1,.3,1) var(--d,0ms) forwards;
-  will-change:transform,opacity;
-}
-@keyframes px-ripple{
-  0%{transform:translate(-50%,-50%) scale(.2);opacity:0}
-  28%{transform:translate(-50%,-50%) scale(1);opacity:var(--po,.5)}
-  100%{transform:translate(-50%,-50%) scale(.65);opacity:0}
-}
+.card:hover .thumb::after{opacity:1}
 
 .ripple{
   position:absolute;border-radius:50%;pointer-events:none;z-index:2;
