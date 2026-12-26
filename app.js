@@ -87,3 +87,33 @@ soundBtn.addEventListener('click', () => {
   paintSound(); confirm();
 });
 if(grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) tap(); });
+
+// Hover ripple on the Download CV button, repeating while hovered.
+const cvBtn = document.querySelector('.cv-btn');
+if (cvBtn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let rippleTimer = null, lastX = 0, lastY = 0;
+  const spawnRipple = () => {
+    const rect = cvBtn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const ripple = document.createElement('span');
+    ripple.className = 'cv-ripple';
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (lastX - size / 2) + 'px';
+    ripple.style.top = (lastY - size / 2) + 'px';
+    cvBtn.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
+  };
+  cvBtn.addEventListener('mouseenter', e => {
+    const rect = cvBtn.getBoundingClientRect();
+    lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
+    spawnRipple();
+    rippleTimer = setInterval(spawnRipple, 800);
+  });
+  cvBtn.addEventListener('mousemove', e => {
+    const rect = cvBtn.getBoundingClientRect();
+    lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
+  });
+  cvBtn.addEventListener('mouseleave', () => {
+    clearInterval(rippleTimer); rippleTimer = null;
+  });
+}
