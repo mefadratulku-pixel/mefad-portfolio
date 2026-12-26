@@ -454,18 +454,72 @@ if (cvBtn) {
   cvBtn.addEventListener('pointerleave', setOrigin, { passive: true });
 }
 
-// Delicate glass light refraction wave on card hover (throttled so sweeping stays silky).
+// Smooth code-based pixel ripple radiating softly from pointer entry point.
+function spawnPixelRipple(host, clientX, clientY, opts = {}) {
+  if (REDUCED_MOTION || !host) return;
+  const rect = host.getBoundingClientRect();
+  const ox = clientX - rect.left;
+  const oy = clientY - rect.top;
+  const step = opts.step || 16;
+  const rings = opts.rings || 3;
+  const color = opts.color || 'rgba(255,255,255,.32)';
+  const peak = opts.peak || 0.42;
+  const wrap = document.createElement('span');
+  wrap.className = 'px-wave';
+  wrap.setAttribute('aria-hidden', 'true');
+  const maxDelay = rings * 140;
+  for (let r = 0; r <= rings; r++) {
+    const count = r === 0 ? 1 : r * 8;
+    const rad = r * step;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (r % 2) * 0.25;
+      const px = ox + Math.cos(a) * rad;
+      const py = oy + Math.sin(a) * rad;
+      if (px < -step || px > rect.width + step || py < -step || py > rect.height + step) continue;
+      const cell = document.createElement('span');
+      cell.className = 'px-cell';
+      cell.style.left = px.toFixed(1) + 'px';
+      cell.style.top = py.toFixed(1) + 'px';
+      cell.style.setProperty('--px', (opts.size || 8) + 'px');
+      cell.style.setProperty('--px-c', color);
+      cell.style.setProperty('--po', (peak * (1 - r / (rings + 1.6))).toFixed(2));
+      cell.style.setProperty('--d', (r * 72 + (i % 3) * 18) + 'ms');
+      wrap.appendChild(cell);
+    }
+  }
+  host.classList.add('ripple-host');
+  host.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 860 + maxDelay);
+}
+
+// Smooth pixel ripple on card hover (throttled so sweeping stays silky).
 if (grid && !REDUCED_MOTION && FINE_POINTER) {
   let lastCardWave = 0;
   grid.addEventListener('pointerenter', e => {
     const thumb = e.target.closest && e.target.closest('.thumb');
     if (!thumb) return;
     const now = performance.now();
-    if (now - lastCardWave < 120) return;
+    if (now - lastCardWave < 160) return;
     lastCardWave = now;
-    thumb.classList.add('ripple-host');
-    spawnLiquidRipple(thumb, e.clientX, e.clientY, 'ripple', 1.35, true);
+    spawnPixelRipple(thumb, e.clientX, e.clientY, {
+      step: 22, rings: 3, size: 10, color: 'rgba(255,255,255,.38)', peak: 0.45
+    });
   }, true);
+}
+
+// Whisper-soft lime pixel ripple on tabs and nav links.
+if (!REDUCED_MOTION && FINE_POINTER) {
+  document.querySelectorAll('.tab, .top-links a, #soundBtn').forEach(el => {
+    let lastElWave = 0;
+    el.addEventListener('pointerenter', e => {
+      const now = performance.now();
+      if (now - lastElWave < 200) return;
+      lastElWave = now;
+      spawnPixelRipple(el, e.clientX, e.clientY, {
+        step: 11, rings: 2, size: 5, color: 'rgba(215,255,0,.75)', peak: 0.48
+      });
+    }, { passive: true });
+  });
 }
 
 // GPU-accelerated cursor pill (runs rAF only while moving, stops when settled).
