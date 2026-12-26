@@ -25,7 +25,7 @@ const items = grid ? [...grid.querySelectorAll('[data-cat]')] : [];
 let colCount = 0;
 function layoutMasonry() {
   if (!grid) return;
-  const cols = (grid.classList.contains('single') || window.innerWidth <= 760) ? 1 : 2;
+  const cols = (!grid.classList.contains('single') && window.matchMedia('(min-width:761px)').matches) ? 2 : 1;
   colCount = cols;
   const colEls = Array.from({length: cols}, () => {
     const d = document.createElement('div'); d.className = 'col'; return d;
@@ -41,7 +41,7 @@ let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    const cols = (grid.classList.contains('single') || window.innerWidth <= 760) ? 1 : 2;
+    const cols = (!grid.classList.contains('single') && window.matchMedia('(min-width:761px)').matches) ? 2 : 1;
     if (cols !== colCount) layoutMasonry();
   }, 150);
 });
@@ -69,7 +69,6 @@ const layoutBtn = document.getElementById('layoutBtn');
 if(layoutBtn) layoutBtn.addEventListener('click', () => {
   const single = grid.classList.toggle('single');
   grid.classList.toggle('split', !single);
-  layoutBtn.textContent = single ? '[Single]' : '[Split]';
   layoutBtn.setAttribute('aria-pressed', String(single));
   layoutMasonry();
   confirm();
