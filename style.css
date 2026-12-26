@@ -113,7 +113,7 @@ body[data-layout="single"] .ico-single{background:#555}
 .award:last-child{border:0}.award span{color:#666}.award em{font-family:var(--mono);font-style:normal;font-size:14px}
 
 /* about */
-.about{scroll-margin-top:56px;background:#0d0d0d;color:#f5f5f2;padding:64px var(--pad)}
+.about{position:relative;scroll-margin-top:56px;background:#0d0d0d;color:#f5f5f2;padding:64px var(--pad) 0}
 .about-grid{max-width:1500px;margin:auto;display:grid;grid-template-columns:1fr;gap:36px;align-items:start}
 .about h2{font-size:30px;line-height:1.25;letter-spacing:-.02em;font-weight:520;margin:14px 0}
 .about p{line-height:1.65;max-width:58ch;color:#ddd}
@@ -121,11 +121,11 @@ body[data-layout="single"] .ico-single{background:#555}
 .about ul{list-style:none;padding:0;margin:32px 0 0}
 .about li{display:flex;flex-direction:column;gap:4px;padding:16px 0;border-top:1px solid #2a2a2a}
 .about li span{color:#aaa}
-.about figure{margin:0;border-radius:16px;overflow:hidden}
-.about figure img{width:100%;height:auto;display:block}
+.about-portrait{position:relative;z-index:2;width:min(68vw,300px);margin:40px 0 0 auto;transform:translateY(56px);border-radius:16px;overflow:hidden}
+.about-portrait img{width:100%;height:auto;display:block}
 .contact{max-width:1500px;margin:56px auto 0;border-top:1px solid #2a2a2a;padding-top:36px}
 .contact a{text-underline-offset:4px}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:24px var(--pad);color:var(--muted);font-size:14px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:88px var(--pad) 24px;color:var(--muted);font-size:14px}
 
 /* case pages */
 .case-page{max-width:860px;margin:auto;padding:40px var(--pad) 72px}
@@ -163,15 +163,15 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .meta{margin-top:18px}
  .awards{border-radius:18px;padding:14px 30px}
  .award{grid-template-columns:1.2fr 2fr auto;gap:18px;padding:18px 0}
- .about{padding-top:clamp(70px,9vw,130px);padding-bottom:clamp(70px,9vw,130px)}
- .about-grid{grid-template-columns:1.25fr .75fr;gap:clamp(28px,6vw,90px)}
+ .about{padding-top:clamp(70px,9vw,130px);padding-bottom:clamp(90px,9vw,130px)}
+ .about-grid{grid-template-columns:1fr;max-width:1500px;padding-right:min(40vw,560px)}
  .about h2{font-size:34px;margin:16px 0}
  .about ul{margin-top:36px}
  .about li{flex-direction:row;justify-content:space-between;gap:24px}
  .about li span{text-align:right}
- .about figure{border-radius:18px}
- .contact{margin-top:80px;padding-top:40px}
- footer{padding-top:26px;padding-bottom:26px}
+ .about-portrait{position:absolute;right:var(--pad);bottom:-84px;width:clamp(320px,32vw,460px);margin:0;transform:none;border-radius:18px}
+ .contact{margin-top:80px;padding-top:40px;padding-right:min(40vw,560px)}
+ footer{padding-top:124px;padding-bottom:26px}
  .case-page{padding-top:clamp(36px,7vw,90px);padding-bottom:80px}
  .case-page h1{font-size:34px;margin:18px 0}
  .case-page section{padding:26px 0}
