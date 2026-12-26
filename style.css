@@ -18,7 +18,7 @@ img{max-width:100%}
 #soundBtn:active{color:var(--ink)}
 
 /* hero: small, left, silence around it */
-.hero{padding:64px var(--pad) 64px;max-width:1680px;margin:auto}
+.hero{padding:36px var(--pad) 36px;max-width:1680px;margin:auto}
 .mono{font-family:var(--mono);font-size:13.5px;line-height:1.7;color:#555}
 .hero h1{font-size:27px;line-height:1.32;letter-spacing:-.022em;font-weight:520;max-width:600px;margin:22px 0 20px}
 .lede{font-size:16px;color:#222;margin:0 0 14px}
@@ -133,7 +133,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .top-links a:hover::after{transform:scaleX(1);transform-origin:left}
  #soundBtn{font-size:13px;padding:4px 0}
  #soundBtn:hover{color:var(--ink)}
- .hero{padding-top:clamp(90px,13vw,190px);padding-bottom:clamp(70px,9vw,130px)}
+ .hero{padding-top:clamp(40px,4.5vw,64px);padding-bottom:clamp(36px,3.5vw,52px)}
  .mono{font-size:14px}
  .hero h1{font-size:32px;margin:0 0 26px}
  .cv-row{margin-top:34px}
