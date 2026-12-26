@@ -355,13 +355,11 @@ body[data-layout="single"] .ico-single{background:#333}
 }
 .stack-ico img{
   width:22px;height:22px;display:block;object-fit:contain;
-  filter:grayscale(1);opacity:.72;
-  transition:filter .35s var(--ease),opacity .35s var(--ease);
+  filter:none;opacity:1;
 }
 .stack-ico:hover{
   border-color:#3a3a3a;background:#181818;transform:translateY(-2px);
 }
-.stack-ico:hover img{filter:grayscale(0);opacity:1}
 @media(min-width:860px){
   .about-top{
     flex-direction:row;justify-content:space-between;align-items:flex-end;gap:48px;
