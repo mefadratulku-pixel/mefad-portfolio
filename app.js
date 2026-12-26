@@ -372,17 +372,7 @@ if (sysBio && sysMarks.length) {
   }
 }
 
-// ---- Living site details: Khulna local clock, scroll rail, portrait parallax ----
-const clockEl = document.getElementById('liveClock');
-if (clockEl) {
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', hour12: true
-  });
-  const tickClock = () => { clockEl.textContent = fmt.format(new Date()) + ' BST'; };
-  tickClock();
-  setInterval(tickClock, 30000);
-}
-
+// ---- Living site details: scroll rail, portrait parallax ----
 if (!document.querySelector('.case-page')) {
   const rail = document.createElement('div');
   rail.id = 'scrollRail';
