@@ -191,7 +191,6 @@ let colCount = 0, current = null, fadeTimer = null;
 
 function getColCount() {
   if (!grid || grid.classList.contains('single')) return 1;
-  if (window.matchMedia('(min-width: 1240px)').matches) return 3;
   if (window.matchMedia('(min-width: 680px)').matches) return 2;
   return 1;
 }
