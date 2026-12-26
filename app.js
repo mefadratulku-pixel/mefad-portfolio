@@ -347,6 +347,31 @@ if (aboutLines.length) {
   }
 }
 
+// Scroll-linked sequential highlights inside About bio (living-in-the-system feel).
+const sysBio = document.querySelector('.about-bio');
+const sysMarks = [...document.querySelectorAll('.sys-hl')];
+if (sysBio && sysMarks.length) {
+  if (REDUCED_MOTION) {
+    sysMarks.forEach(m => m.classList.add('lit'));
+  } else {
+    const updateHighlights = () => {
+      const r = sysBio.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // Start lighting when bio enters lower 88% of screen, finish by upper 36%.
+      const start = vh * 0.88;
+      const end = vh * 0.36;
+      const progress = Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)));
+      sysMarks.forEach((m, i) => {
+        const threshold = (i + 0.35) / (sysMarks.length + 0.35);
+        m.classList.toggle('lit', progress >= threshold);
+      });
+    };
+    window.addEventListener('scroll', updateHighlights, { passive: true });
+    window.addEventListener('resize', updateHighlights, { passive: true });
+    updateHighlights();
+  }
+}
+
 function paintTabs(name) {
   let activeBtn = null;
   tabs.forEach(b => {
