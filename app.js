@@ -1,9 +1,13 @@
-// Premium sounds: a satisfying click, plus a soft tick on navbar hover.
-// Layered like a good mechanical switch: crisp snap, wooden body, soft sub.
-// Click fires on pointerdown so it feels instant, never after the action.
-// Both stay silent unless sound is switched on.
+// Premium UI SFX, sci-fi game style, synthesized live with WebAudio.
+// No audio files, nothing copied: every sound is built from oscillators,
+// filtered noise and a generated reverb impulse.
+//   hover  : soft glass blip, short upward chirp
+//   click  : round pop with a snap on top
+//   tab    : filtered whoosh into a two-tone confirm
+// All stay silent unless sound is switched on. Click and tab fire on
+// pointerdown so they feel instant, never after the action.
 let soundOn = localStorage.getItem('portfolio-sound') === 'on';
-let ctx = null, master = null;
+let ctx = null, master = null, verb = null;
 function ensureAudio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -12,83 +16,102 @@ function ensureAudio() {
     comp.threshold.value = -18; comp.knee.value = 18;
     comp.ratio.value = 6; comp.attack.value = 0.001; comp.release.value = 0.08;
     master.connect(comp).connect(ctx.destination);
+    // Generated plate: stereo decaying noise impulse, mixed low.
+    // This small space is what makes the blips feel premium, not dry beeps.
+    const dur = 0.38, len = Math.floor(ctx.sampleRate * dur);
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++)
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    verb = ctx.createConvolver(); verb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.16;
+    verb.connect(wet).connect(comp);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
-function thock() {
-  if (!soundOn) return;
-  ensureAudio();
-  const t = ctx.currentTime;
-  const detune = 0.97 + Math.random() * 0.06; // organic, never identical twice
-  const tone = (type, f0, f1, dur, peak) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0 * detune, t);
-    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * detune), t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
-  };
-  tone('sine', 215, 96, 0.085, 0.30);   // body knock
-  tone('sine', 92, 54, 0.13, 0.16);     // sub weight
-  tone('sine', 1320, 990, 0.035, 0.018); // faint sheen, not a beep
-  // snap transient: 16ms band-passed noise, the satisfying part
-  const len = Math.floor(ctx.sampleRate * 0.016);
+// One pitched voice: glides f0 to f1, fast attack, smooth exponential decay.
+function voice(type, f0, f1, at, dur, peak, send) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, at);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(master);
+  if (send) { const s = ctx.createGain(); s.gain.value = send; g.connect(s).connect(verb); }
+  o.start(at); o.stop(at + dur + 0.03);
+}
+// Filtered noise: bandpass sweeps from f0 to f1 while gain swells and falls.
+function noiseSweep(f0, f1, q, at, dur, peak, swell) {
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   const src = ctx.createBufferSource(); src.buffer = buf;
   const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass'; bp.frequency.value = 2900 * detune; bp.Q.value = 0.85;
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.34, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
-  src.connect(bp).connect(ng).connect(master); src.start(t);
+  bp.type = 'bandpass'; bp.Q.value = q;
+  bp.frequency.setValueAtTime(f0, at);
+  bp.frequency.exponentialRampToValueAtTime(f1, at + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + swell);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(bp).connect(g).connect(master);
+  const s = ctx.createGain(); s.gain.value = 0.35; g.connect(s).connect(verb);
+  src.start(at); src.stop(at + dur + 0.03);
 }
-// Every interactive element clicks, instantly on press.
-document.addEventListener('pointerdown', e => {
-  if (e.target.closest('#soundBtn')) return; // toggle handles its own
-  if (e.target.closest('a, button, .card, .tab')) thock();
-}, { passive: true });
+const drift = () => 0.99 + Math.random() * 0.02; // organic, never identical
 
-// Soft tick when hovering navbar sections: much quieter and shorter than
-// the click, so sweeping across the bar feels like a fingertip on keys.
-let lastTick = 0;
-function hoverTick() {
+// Hover: soft glass blip. Quiet, short, upward. Menu items only.
+let lastBlip = 0;
+function hoverBlip() {
   if (!soundOn) return;
   const now = performance.now();
-  if (now - lastTick < 70) return; // no machine-gun sweep
-  lastTick = now;
+  if (now - lastBlip < 80) return; // no machine-gun sweep across the bar
+  lastBlip = now;
   ensureAudio();
-  const t = ctx.currentTime;
-  const detune = 0.98 + Math.random() * 0.04;
-  // faint body, barely there
-  const o = ctx.createOscillator(), og = ctx.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(1750 * detune, t);
-  o.frequency.exponentialRampToValueAtTime(1350 * detune, t + 0.03);
-  og.gain.setValueAtTime(0.0001, t);
-  og.gain.exponentialRampToValueAtTime(0.014, t + 0.002);
-  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
-  o.connect(og).connect(master); o.start(t); o.stop(t + 0.05);
-  // 8ms filtered noise, the tick itself
-  const len = Math.floor(ctx.sampleRate * 0.008);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass'; bp.frequency.value = 3900 * detune; bp.Q.value = 1.1;
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.055, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
-  src.connect(bp).connect(ng).connect(master); src.start(t);
+  const t = ctx.currentTime, k = drift();
+  voice('sine', 1180 * k, 1560 * k, t, 0.075, 0.032, 0.7);
+  voice('sine', 2360 * k, 3120 * k, t, 0.05, 0.007, 0.7);
 }
 if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-  document.querySelectorAll('.tab, .top-links a, .top-links button')
-    .forEach(el => el.addEventListener('mouseenter', hoverTick));
+  document.querySelectorAll('.tab, .top-links a, .top-links button, .cv-btn')
+    .forEach(el => el.addEventListener('mouseenter', hoverBlip));
 }
+
+// Click: round pop. Pitch drops fast like a bubble, snap transient on top,
+// a little sub underneath so it lands in the chest, not just the ear.
+function clickPop() {
+  if (!soundOn) return;
+  ensureAudio();
+  const t = ctx.currentTime, k = drift();
+  voice('sine', 540 * k, 145 * k, t, 0.095, 0.26, 0.25);
+  voice('triangle', 1080 * k, 430 * k, t, 0.045, 0.055, 0.3);
+  voice('sine', 112 * k, 56 * k, t, 0.12, 0.10, 0);
+  noiseSweep(2600 * k, 1700 * k, 0.9, t, 0.018, 0.10, 0.002);
+}
+
+// Tab: whoosh confirms the switch. Air sweeps up, then two clean tones
+// land like a system accepting the command.
+function tabWhoosh() {
+  if (!soundOn) return;
+  ensureAudio();
+  const t = ctx.currentTime, k = drift();
+  noiseSweep(480 * k, 2900 * k, 2.2, t, 0.30, 0.065, 0.10);
+  voice('sine', 880 * k, 880 * k, t + 0.075, 0.20, 0.042, 0.8);
+  voice('sine', 1318 * k, 1318 * k, t + 0.135, 0.26, 0.038, 0.8);
+  voice('sine', 2637 * k, 2637 * k, t + 0.135, 0.16, 0.008, 0.8);
+}
+
+// Press routing: tabs whoosh, everything else pops, toggle handles itself.
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('#soundBtn')) return;
+  if (e.target.closest('.tab')) tabWhoosh();
+  else if (e.target.closest('a, button, .card')) clickPop();
+}, { passive: true });
 
 const titles = { selected: 'Selected work', case: 'Case studies', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
@@ -204,7 +227,7 @@ paintSound();
 soundBtn.addEventListener('click', () => {
   soundOn = !soundOn;
   localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
-  paintSound(); if (soundOn) thock();
+  paintSound(); if (soundOn) tabWhoosh();
 });
 
 // Hover ripple on the Download CV button, repeating while hovered.
