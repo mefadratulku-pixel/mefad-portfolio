@@ -364,13 +364,6 @@ body[data-layout="single"] .ico-single{background:#333}
 .about-portrait{
   position:relative;width:100%;margin:0;pointer-events:none;
 }
-.about-portrait::before{
-  content:"";position:absolute;left:10%;right:8%;top:18%;bottom:24%;z-index:-1;
-  background:radial-gradient(ellipse at 50% 50%,rgba(215,255,0,.78) 0%,rgba(215,255,0,.48) 46%,transparent 74%);
-  transform:rotate(-7deg);
-  filter:blur(2px);
-  border-radius:42% 58% 48% 52%;
-}
 .about-portrait img{
   width:100%;height:auto;display:block;
   filter:drop-shadow(0 16px 28px rgba(0,0,0,.2));
