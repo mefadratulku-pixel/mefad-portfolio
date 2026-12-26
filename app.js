@@ -328,6 +328,25 @@ function armReveal() {
   });
 }
 
+// Scroll-triggered staggered reveal for the About editorial lines.
+const aboutLines = [...document.querySelectorAll('.reveal-line')];
+if (aboutLines.length) {
+  if (!('IntersectionObserver' in window) || REDUCED_MOTION) {
+    aboutLines.forEach(el => el.classList.add('in'));
+  } else {
+    aboutLines.forEach((el, i) => el.style.setProperty('--rd', Math.min(i * 90, 420) + 'ms'));
+    const aboutIO = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          aboutIO.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    aboutLines.forEach(el => aboutIO.observe(el));
+  }
+}
+
 function paintTabs(name) {
   let activeBtn = null;
   tabs.forEach(b => {
