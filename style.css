@@ -57,7 +57,7 @@ body[data-layout="single"] .ico-single{background:#555}
 .card h3{font-size:17px;font-weight:550;letter-spacing:-.015em;margin:4px}
 .card p{margin:0 4px;font-size:15px;color:#555}
 
-/* black square mono cursor label: desktop pointer only */
+/* black rounded cursor label, one flat corner: desktop pointer only */
 #cursorPill{display:none}
 
 /* case study cards */
@@ -166,9 +166,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
  .case-loop i{transform:none}
 }
 @media(hover:hover) and (pointer:fine){
- .card{cursor:none}
+ .card{cursor:pointer}
  .card:hover .thumb img{transform:scale(1.03)}
- #cursorPill{display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#000;color:#fff;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.01em;padding:8px 12px;border-radius:0;opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s var(--ease),scale .25s var(--ease);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+ #cursorPill{display:block;position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#000;color:#fff;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.01em;padding:10px 18px;border-radius:0 999px 999px 999px;opacity:0;transform:translate(14px,18px);scale:.85;transform-origin:0 0;transition:opacity .25s var(--ease),scale .25s var(--ease);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
  #cursorPill.on{opacity:1;scale:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.card{opacity:1;transform:none}.cv-ripple{display:none}}
