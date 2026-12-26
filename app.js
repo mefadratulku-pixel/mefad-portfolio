@@ -32,7 +32,7 @@ function ensureAudio() {
     comp.release.value = 0.14;
 
     master = ctx.createGain();
-    master.gain.value = 0.88;
+    master.gain.value = 1.0;
     master.connect(lpf).connect(comp).connect(ctx.destination);
 
     // Tight stereo room early reflections (0.18s velvet decay) for natural depth.
@@ -57,6 +57,36 @@ function ensureAudio() {
     ctx.resume().catch(() => {});
   }
   return true;
+}
+
+// Unlock AudioContext on the very first user gesture (required by Chrome/Safari/iOS).
+function unlockAudio() {
+  if (!soundOn || !ensureAudio()) return;
+  try {
+    const buf = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {}
+  if (ctx.state === 'running') {
+    document.removeEventListener('pointerdown', unlockAudio, true);
+    document.removeEventListener('keydown', unlockAudio, true);
+    document.removeEventListener('touchstart', unlockAudio, true);
+  }
+}
+document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+document.addEventListener('keydown', unlockAudio, { capture: true, passive: true });
+document.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
+
+// Helper: runs sound callback once AudioContext is guaranteed running.
+function withAudio(fn) {
+  if (!soundOn || !ensureAudio()) return;
+  if (ctx.state === 'running') {
+    fn(ctx.currentTime);
+  } else {
+    ctx.resume().then(() => fn(ctx.currentTime)).catch(() => {});
+  }
 }
 
 // Smooth sine/triangle voice with click-free envelope.
@@ -109,53 +139,58 @@ const drift = () => 0.996 + Math.random() * 0.008;
 
 let lastHover = 0;
 function playHover() {
-  if (!soundOn) return;
+  if (!soundOn || !ctx || ctx.state !== 'running') return;
   const now = performance.now();
   if (now - lastHover < 110) return;
   lastHover = now;
-  if (!ensureAudio()) return;
   const t = ctx.currentTime, k = drift();
-  tone(1046.5 * k, 1174.66 * k, t, 0.038, 0.018, 0.35);
-  tapNoise(2600 * k, 3.6, t, 0.01, 0.014);
+  tone(1046.5 * k, 1174.66 * k, t, 0.042, 0.048, 0.35);
+  tapNoise(2600 * k, 3.4, t, 0.012, 0.036);
 }
 
 function playClick() {
-  if (!soundOn || !ensureAudio()) return;
-  const t = ctx.currentTime, k = drift();
-  // Physical haptic detent: warm low body + crisp ceramic micro-click.
-  tone(185 * k, 78 * k, t, 0.052, 0.16, 0.1);
-  tone(587.33 * k, 440 * k, t, 0.028, 0.028, 0.25);
-  tapNoise(1750 * k, 2.8, t, 0.011, 0.036);
+  withAudio(t => {
+    const k = drift();
+    // Physical haptic detent: warm low body + crisp ceramic micro-click.
+    tone(190 * k, 80 * k, t, 0.056, 0.24, 0.12);
+    tone(587.33 * k, 440 * k, t, 0.03, 0.055, 0.25);
+    tapNoise(1750 * k, 2.6, t, 0.012, 0.075);
+  });
 }
 
 function playTab() {
-  if (!soundOn || !ensureAudio()) return;
-  const t = ctx.currentTime, k = drift();
-  // Calm harmonic fifth mode switch (C5 -> G5 with soft airy glint).
-  tapNoise(2100 * k, 3.0, t, 0.014, 0.024);
-  tone(523.25 * k, 523.25 * k, t, 0.17, 0.042, 0.5);
-  tone(783.99 * k, 783.99 * k, t + 0.038, 0.24, 0.04, 0.6);
-  tone(1567.98 * k, 1567.98 * k, t + 0.038, 0.15, 0.008, 0.55);
+  withAudio(t => {
+    const k = drift();
+    // Calm harmonic fifth mode switch (C5 -> G5 with soft airy glint).
+    tapNoise(2100 * k, 2.8, t, 0.015, 0.055);
+    tone(523.25 * k, 523.25 * k, t, 0.18, 0.085, 0.5);
+    tone(783.99 * k, 783.99 * k, t + 0.038, 0.25, 0.082, 0.6);
+    tone(1567.98 * k, 1567.98 * k, t + 0.038, 0.16, 0.018, 0.55);
+  });
 }
 
 function playLayout() {
-  if (!soundOn || !ensureAudio()) return;
-  const t = ctx.currentTime, k = drift();
-  tone(587.33 * k, 523.25 * k, t, 0.042, 0.038, 0.22);
-  tone(698.46 * k, 698.46 * k, t + 0.042, 0.085, 0.034, 0.35);
+  withAudio(t => {
+    const k = drift();
+    tone(587.33 * k, 523.25 * k, t, 0.046, 0.08, 0.22);
+    tone(698.46 * k, 698.46 * k, t + 0.042, 0.09, 0.074, 0.35);
+  });
 }
 
 function playToggle(enabled) {
   if (!ensureAudio()) return;
-  const t = ctx.currentTime;
-  if (enabled) {
-    tone(523.25, 523.25, t, 0.16, 0.045, 0.5);
-    tone(659.25, 659.25, t + 0.05, 0.2, 0.042, 0.55);
-    tone(783.99, 783.99, t + 0.1, 0.26, 0.038, 0.62);
-  } else {
-    tone(783.99, 783.99, t, 0.12, 0.032, 0.38);
-    tone(523.25, 523.25, t + 0.048, 0.18, 0.03, 0.38);
-  }
+  const run = t => {
+    if (enabled) {
+      tone(523.25, 523.25, t, 0.16, 0.09, 0.5);
+      tone(659.25, 659.25, t + 0.05, 0.2, 0.084, 0.55);
+      tone(783.99, 783.99, t + 0.1, 0.26, 0.078, 0.62);
+    } else {
+      tone(783.99, 783.99, t, 0.12, 0.068, 0.38);
+      tone(523.25, 523.25, t + 0.048, 0.18, 0.062, 0.38);
+    }
+  };
+  if (ctx.state === 'running') run(ctx.currentTime);
+  else ctx.resume().then(() => run(ctx.currentTime)).catch(() => {});
 }
 
 if (FINE_POINTER) {
