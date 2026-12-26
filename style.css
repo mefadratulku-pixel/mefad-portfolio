@@ -591,6 +591,34 @@ footer:has(.footer-portrait){
     will-change:transform,opacity;
   }
   #cursorPill.on{opacity:1;transform:translate3d(var(--cx,0px),var(--cy,0px),0) translate(14px,18px) scale(1)}
+
+  /* Minimal sharp-corner custom cursor (desktop fine pointer only) */
+  body.has-cursor,
+  body.has-cursor a,
+  body.has-cursor button,
+  body.has-cursor .card{cursor:none}
+  .cursor-dot,
+  .cursor-ring{
+    position:fixed;left:0;top:0;z-index:99;pointer-events:none;
+    opacity:0;mix-blend-mode:difference;will-change:transform,opacity;
+    transition:opacity .2s var(--ease),width .24s var(--ease),height .24s var(--ease),background-color .2s var(--ease);
+  }
+  .cursor-dot{
+    width:6px;height:6px;background:#fff;
+    transform:translate3d(var(--mx,-40px),var(--my,-40px),0) translate(-50%,-50%);
+  }
+  .cursor-ring{
+    width:26px;height:26px;border:1px solid #fff;background:transparent;
+    transform:translate3d(var(--rx,-40px),var(--ry,-40px),0) translate(-50%,-50%);
+  }
+  .cursor-dot.on,
+  .cursor-ring.on{opacity:1}
+  .cursor-ring.hover{
+    width:40px;height:40px;background:rgba(215,255,0,.18);
+  }
+  .cursor-ring.down{width:18px;height:18px}
+  .cursor-dot.down{transform:translate3d(var(--mx,-40px),var(--my,-40px),0) translate(-50%,-50%) scale(.75)}
+  .cursor-ring.hidden-card{opacity:0!important}
 }
 
 @media(prefers-reduced-motion:reduce){

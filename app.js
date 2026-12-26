@@ -505,3 +505,60 @@ if (pill && grid && FINE_POINTER) {
     }
   });
 }
+
+// ---- Sharp-corner architectural custom cursor (desktop fine pointer only) ----
+if (FINE_POINTER && !REDUCED_MOTION) {
+  const dot = document.createElement('div');
+  dot.className = 'cursor-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  const ring = document.createElement('div');
+  ring.className = 'cursor-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  document.body.append(dot, ring);
+  document.body.classList.add('has-cursor');
+
+  let mx = -40, my = -40, rx = -40, ry = -40, cRaf = 0, visible = false;
+  const tickCursor = () => {
+    rx += (mx - rx) * 0.18;
+    ry += (my - ry) * 0.18;
+    ring.style.setProperty('--rx', rx.toFixed(1) + 'px');
+    ring.style.setProperty('--ry', ry.toFixed(1) + 'px');
+    if (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2) {
+      cRaf = requestAnimationFrame(tickCursor);
+    } else {
+      cRaf = 0;
+    }
+  };
+  const kickCursor = () => { if (!cRaf) cRaf = requestAnimationFrame(tickCursor); };
+
+  window.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.setProperty('--mx', mx + 'px');
+    dot.style.setProperty('--my', my + 'px');
+    if (!visible) {
+      rx = mx; ry = my;
+      visible = true;
+      dot.classList.add('on');
+      ring.classList.add('on');
+    }
+    const overCard = grid && e.target.closest && e.target.closest('.card');
+    const overUI = e.target.closest && e.target.closest('a, button, .tab');
+    ring.classList.toggle('hidden-card', Boolean(overCard && pill && pill.classList.contains('on')));
+    ring.classList.toggle('hover', Boolean(overUI && !overCard));
+    kickCursor();
+  }, { passive: true });
+
+  document.addEventListener('mouseleave', () => {
+    visible = false;
+    dot.classList.remove('on');
+    ring.classList.remove('on');
+  });
+  window.addEventListener('mousedown', () => {
+    dot.classList.add('down');
+    ring.classList.add('down');
+  }, { passive: true });
+  window.addEventListener('mouseup', () => {
+    dot.classList.remove('down');
+    ring.classList.remove('down');
+  }, { passive: true });
+}
