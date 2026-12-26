@@ -377,13 +377,19 @@ footer{
 }
 footer:has(.footer-portrait){
   z-index:3;
-  padding-top:44px;
-  padding-right:calc(clamp(150px,38vw,220px) + max(var(--pad),env(safe-area-inset-right)) + 16px);
+  padding-top:32px;
+  padding-bottom:max(24px,env(safe-area-inset-bottom));
+  padding-right:calc(clamp(144px,39vw,195px) + max(12px,env(safe-area-inset-right)) + 14px);
 }
-.footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;width:100%;justify-content:space-between}
+.footer-meta{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  width:100%;line-height:1.45;
+}
+.footer-meta .mono{font-size:11.5px;color:#9a9a9a}
+.footer-meta a.mono{margin-top:8px;color:var(--ink);text-decoration:none;font-size:12px}
 .footer-portrait{
-  position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:0;
-  width:clamp(150px,38vw,220px);margin:0;z-index:4;pointer-events:none;
+  position:absolute;right:max(12px,env(safe-area-inset-right));bottom:0;
+  width:clamp(144px,39vw,195px);margin:0;z-index:4;pointer-events:none;
 }
 
 /* ---- Case study pages ---- */
@@ -514,11 +520,13 @@ footer:has(.footer-portrait){
 
 /* ---- Tablet portrait scale ---- */
 @media(min-width:680px){
+  .footer-meta{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px}
+  .footer-meta a.mono{margin-top:0}
   footer:has(.footer-portrait){
     padding-top:60px;
     padding-right:calc(clamp(200px,30vw,290px) + max(var(--pad),env(safe-area-inset-right)) + 24px);
   }
-  .footer-portrait{width:clamp(200px,30vw,290px)}
+  .footer-portrait{right:max(var(--pad),env(safe-area-inset-right));width:clamp(200px,30vw,290px)}
 }
 
 /* ---- Laptop & desktop: side cutout portrait ---- */
