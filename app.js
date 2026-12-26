@@ -21,13 +21,39 @@ const grid = document.getElementById('grid');
 const count = document.getElementById('count');
 const title = document.getElementById('sectionTitle');
 
+const items = grid ? [...grid.querySelectorAll('[data-cat]')] : [];
+let colCount = 0;
+function layoutMasonry() {
+  if (!grid) return;
+  const cols = (grid.classList.contains('single') || window.innerWidth <= 760) ? 1 : 2;
+  colCount = cols;
+  const colEls = Array.from({length: cols}, () => {
+    const d = document.createElement('div'); d.className = 'col'; return d;
+  });
+  grid.replaceChildren(...colEls);
+  items.forEach(el => {
+    if (el.hidden) { colEls[0].appendChild(el); return; }
+    const target = colEls.reduce((a, b) => a.offsetHeight <= b.offsetHeight ? a : b);
+    target.appendChild(el);
+  });
+}
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const cols = (grid.classList.contains('single') || window.innerWidth <= 760) ? 1 : 2;
+    if (cols !== colCount) layoutMasonry();
+  }, 150);
+});
+
 function applyFilter(name) {
   let shown = 0;
-  grid.querySelectorAll('[data-cat]').forEach(el => {
+  items.forEach(el => {
     const on = el.dataset.cat.split(' ').includes(name);
     el.hidden = !on;
     if (on && el.classList.contains('card')) shown++;
   });
+  layoutMasonry();
   title.textContent = titles[name];
   count.textContent = shown + (shown === 1 ? ' item' : ' items');
   document.querySelectorAll('.tab[data-filter]').forEach(b =>
@@ -45,6 +71,7 @@ if(layoutBtn) layoutBtn.addEventListener('click', () => {
   grid.classList.toggle('split', !single);
   layoutBtn.textContent = single ? '[Single]' : '[Split]';
   layoutBtn.setAttribute('aria-pressed', String(single));
+  layoutMasonry();
   confirm();
 });
 
