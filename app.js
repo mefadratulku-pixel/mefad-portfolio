@@ -30,11 +30,13 @@ function thock() {
 
 const titles = { selected: 'Selected work', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
+const bar = document.querySelector('.bar');
 const count = document.getElementById('count');
 const title = document.getElementById('sectionTitle');
-
+const tabs = [...document.querySelectorAll('.tab[data-filter]')];
 const items = grid ? [...grid.querySelectorAll('[data-cat]')] : [];
-let colCount = 0;
+let colCount = 0, current = null, fadeTimer = null;
+
 function layoutMasonry() {
   if (!grid) return;
   const cols = (!grid.classList.contains('single') && window.matchMedia('(min-width:761px)').matches) ? 2 : 1;
@@ -54,11 +56,31 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const cols = (!grid.classList.contains('single') && window.matchMedia('(min-width:761px)').matches) ? 2 : 1;
-    if (cols !== colCount) layoutMasonry();
+    if (cols !== colCount) { layoutMasonry(); armReveal(); }
   }, 150);
 });
 
-function applyFilter(name) {
+// Reveal: in-view cards show at once, the rest on scroll.
+const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+}, { threshold: 0.04, rootMargin: '0px 0px -4% 0px' }) : null;
+function armReveal() {
+  document.querySelectorAll('.card:not([hidden]), .awards:not([hidden])').forEach(el => {
+    if (el.classList.contains('in')) return;
+    const r = el.getBoundingClientRect();
+    if (!revealIO || (r.top < innerHeight && r.bottom > 0)) el.classList.add('in');
+    else revealIO.observe(el);
+  });
+}
+
+function paintTabs(name) {
+  tabs.forEach(b => {
+    const on = b.dataset.filter === name;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+function doFilter(name) {
   let shown = 0;
   items.forEach(el => {
     const on = el.dataset.cat.split(' ').includes(name);
@@ -68,21 +90,47 @@ function applyFilter(name) {
   layoutMasonry();
   title.textContent = titles[name];
   count.textContent = shown + (shown === 1 ? ' item' : ' items');
-  document.querySelectorAll('.tab[data-filter]').forEach(b =>
-    b.classList.toggle('is-on', b.dataset.filter === name));
+  armReveal();
+  requestAnimationFrame(() => grid.classList.remove('fading'));
 }
-document.querySelectorAll('.tab[data-filter]').forEach(btn => {
-  btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); thock(); });
+function applyFilter(name, opts = {}) {
+  if (!grid || !titles[name]) return;
+  const changed = name !== current;
+  current = name;
+  paintTabs(name); // active state is instant, never waits for the fade
+  if (opts.hash !== false && location.hash !== '#' + name)
+    history.pushState({ filter: name }, '', '#' + name);
+  // If scrolled deep past the grid, scroll back AFTER the new layout exists,
+  // otherwise the shorter section clamps the scroll and lands mid-page.
+  const barH = bar ? bar.offsetHeight : 0;
+  const needScroll = opts.scroll !== false && grid.getBoundingClientRect().top < barH - 4;
+  clearTimeout(fadeTimer);
+  if (!changed && !opts.force) { grid.classList.remove('fading'); return; }
+  grid.classList.add('fading');
+  fadeTimer = setTimeout(() => {
+    doFilter(name);
+    if (needScroll) {
+      const y = grid.getBoundingClientRect().top + scrollY - barH - 8;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+    }
+  }, 140);
+}
+tabs.forEach(btn => btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); thock(); }));
+window.addEventListener('popstate', () => {
+  const name = location.hash.slice(1);
+  if (titles[name]) applyFilter(name, { hash: false });
 });
-if(grid) applyFilter('selected');
+const initial = titles[location.hash.slice(1)] ? location.hash.slice(1) : 'selected';
+if (grid) { current = initial; paintTabs(initial); doFilter(initial); }
 
 const layoutBtn = document.getElementById('layoutBtn');
-if(layoutBtn) layoutBtn.addEventListener('click', () => {
+document.body.dataset.layout = 'split';
+if (layoutBtn) layoutBtn.addEventListener('click', () => {
   const single = grid.classList.toggle('single');
   grid.classList.toggle('split', !single);
   layoutBtn.setAttribute('aria-pressed', String(single));
-  layoutMasonry();
-  thock();
+  document.body.dataset.layout = single ? 'single' : 'split';
+  layoutMasonry(); armReveal(); thock();
 });
 
 const soundBtn = document.getElementById('soundBtn');
@@ -96,7 +144,7 @@ soundBtn.addEventListener('click', () => {
   localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
   paintSound(); thock();
 });
-if(grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) thock(); });
+if (grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) thock(); });
 
 // Hover ripple on the Download CV button, repeating while hovered.
 const cvBtn = document.querySelector('.cv-btn');
@@ -128,32 +176,6 @@ if (cvBtn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 
-// --- d-s.me feel: reveal, cursor pill, parallax, category fade ---
-document.body.dataset.layout = 'split';
-const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(es => {
-  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } });
-}, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' }) : null;
-function armReveal() {
-  document.querySelectorAll('.card:not([hidden]), .awards:not([hidden])').forEach(el => {
-    if (!el.classList.contains('card')) el.classList.add('card');
-    if (revealIO) revealIO.observe(el); else el.classList.add('in');
-  });
-}
-armReveal();
-const _apply = applyFilter;
-applyFilter = function(name) {
-  if (!grid) return;
-  grid.classList.add('fading');
-  setTimeout(() => { _apply(name); armReveal(); requestAnimationFrame(() => grid.classList.remove('fading')); }, 180);
-};
-// rebind tabs to fading version
-document.querySelectorAll('.tab[data-filter]').forEach(btn => {
-  btn.onclick = () => { applyFilter(btn.dataset.filter); thock(); };
-});
-if (layoutBtn) layoutBtn.addEventListener('click', () => {
-  document.body.dataset.layout = grid.classList.contains('single') ? 'single' : 'split';
-  setTimeout(armReveal, 50);
-});
 // black square mono cursor label following mouse over cards
 const pill = document.getElementById('cursorPill');
 if (pill && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
