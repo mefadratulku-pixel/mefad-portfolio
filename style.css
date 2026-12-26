@@ -26,8 +26,14 @@ img{max-width:100%}
 .cv-row{margin:30px 0 0}
 .cv-btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;background:#000;color:#fff;font-size:15px;font-weight:550;text-decoration:none;padding:13px 24px;border-radius:0;transition:background .25s,transform .15s}
 .cv-btn:active{background:#1c1c1c;transform:scale(.97)}
-.cv-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.38);pointer-events:none;transform:scale(0);animation:cv-ripple .75s ease-out forwards}
+.cv-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.38);pointer-events:none;transform:scale(0);animation:cv-ripple .45s ease-out forwards}
 @keyframes cv-ripple{to{transform:scale(1);opacity:0}}
+/* fast click ripple: buttons, tabs, cards */
+.ripple-host{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(0,0,0,.14);pointer-events:none;transform:scale(0);animation:cv-ripple .45s ease-out forwards;z-index:2}
+.cv-btn .ripple,#cursorPill .ripple{background:rgba(255,255,255,.38)}
+.tab.ripple-host{border-radius:6px}
+.thumb.ripple-host{position:relative}
 
 /* tabs below hero, scrollable row, layout icons right */
 .bar{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px var(--pad);max-width:1680px;margin:auto;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid rgba(0,0,0,.06)}

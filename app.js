@@ -1,32 +1,52 @@
-// One premium sound only: a soft low thock on click. No hover ticks.
+// One premium sound only: a satisfying click. No hover ticks.
+// Layered like a good mechanical switch: crisp snap, wooden body, soft sub.
+// Fires on pointerdown so it feels instant, never after the action.
 let soundOn = localStorage.getItem('portfolio-sound') === 'on';
-let ctx = null;
+let ctx = null, master = null;
 function thock() {
   if (!soundOn) return;
-  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0.9;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 18;
+    comp.ratio.value = 6; comp.attack.value = 0.001; comp.release.value = 0.08;
+    master.connect(comp).connect(ctx.destination);
+  }
   if (ctx.state === 'suspended') ctx.resume();
   const t = ctx.currentTime;
-  // low body: sine dropping 150 -> 72 Hz
-  const o = ctx.createOscillator(), og = ctx.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(150, t);
-  o.frequency.exponentialRampToValueAtTime(72, t + 0.11);
-  og.gain.setValueAtTime(0.0001, t);
-  og.gain.exponentialRampToValueAtTime(0.16, t + 0.008);
-  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.16);
-  // soft attack: short filtered noise, like a fingertip on wood
-  const len = Math.floor(ctx.sampleRate * 0.03);
+  const detune = 0.97 + Math.random() * 0.06; // organic, never identical twice
+  const tone = (type, f0, f1, dur, peak) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0 * detune, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * detune), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+  };
+  tone('sine', 215, 96, 0.085, 0.30);   // body knock
+  tone('sine', 92, 54, 0.13, 0.16);     // sub weight
+  tone('sine', 1320, 990, 0.035, 0.018); // faint sheen, not a beep
+  // snap transient: 16ms band-passed noise, the satisfying part
+  const len = Math.floor(ctx.sampleRate * 0.016);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
   const src = ctx.createBufferSource(); src.buffer = buf;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 2900 * detune; bp.Q.value = 0.85;
   const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.05, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
-  src.connect(lp).connect(ng).connect(ctx.destination); src.start(t);
+  ng.gain.setValueAtTime(0.34, t);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+  src.connect(bp).connect(ng).connect(master); src.start(t);
 }
+// Every interactive element clicks, instantly on press.
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('#soundBtn')) return; // toggle handles its own
+  if (e.target.closest('a, button, .card, .tab')) thock();
+}, { passive: true });
 
 const titles = { selected: 'Selected work', case: 'Case studies', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
@@ -115,7 +135,7 @@ function applyFilter(name, opts = {}) {
     }
   }, 140);
 }
-tabs.forEach(btn => btn.addEventListener('click', () => { applyFilter(btn.dataset.filter); thock(); }));
+tabs.forEach(btn => btn.addEventListener('click', () => applyFilter(btn.dataset.filter)));
 window.addEventListener('popstate', () => {
   const name = location.hash.slice(1);
   if (titles[name]) applyFilter(name, { hash: false });
@@ -130,7 +150,7 @@ if (layoutBtn) layoutBtn.addEventListener('click', () => {
   grid.classList.toggle('split', !single);
   layoutBtn.setAttribute('aria-pressed', String(single));
   document.body.dataset.layout = single ? 'single' : 'split';
-  layoutMasonry(); armReveal(); thock();
+  layoutMasonry(); armReveal();
 });
 
 const soundBtn = document.getElementById('soundBtn');
@@ -142,9 +162,8 @@ paintSound();
 soundBtn.addEventListener('click', () => {
   soundOn = !soundOn;
   localStorage.setItem('portfolio-sound', soundOn ? 'on' : 'off');
-  paintSound(); thock();
+  paintSound(); if (soundOn) thock();
 });
-if (grid) grid.addEventListener('click', e => { if (e.target.closest('.card')) thock(); });
 
 // Hover ripple on the Download CV button, repeating while hovered.
 const cvBtn = document.querySelector('.cv-btn');
@@ -165,7 +184,7 @@ if (cvBtn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const rect = cvBtn.getBoundingClientRect();
     lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
     spawnRipple();
-    rippleTimer = setInterval(spawnRipple, 800);
+    rippleTimer = setInterval(spawnRipple, 450);
   });
   cvBtn.addEventListener('mousemove', e => {
     const rect = cvBtn.getBoundingClientRect();
@@ -201,4 +220,24 @@ if (pill && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
       pillOn = false; pill.classList.remove('on');
     }
   });
+}
+
+// Fast click ripple on buttons, tabs and cards (pointerdown, no delay).
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.tab, button, .cv-btn, .card');
+    if (!el) return;
+    const host = el.classList.contains('card') ? (el.querySelector('.thumb') || el) : el;
+    host.classList.add('ripple-host');
+    const rect = host.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const r = document.createElement('span');
+    r.className = 'ripple';
+    r.style.width = r.style.height = size + 'px';
+    r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+    host.appendChild(r);
+    r.addEventListener('animationend', () => r.remove());
+    setTimeout(() => r.remove(), 600);
+  }, { passive: true });
 }
