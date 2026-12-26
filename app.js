@@ -1,10 +1,10 @@
-// One premium sound only: a satisfying click. No hover ticks.
+// Premium sounds: a satisfying click, plus a soft tick on navbar hover.
 // Layered like a good mechanical switch: crisp snap, wooden body, soft sub.
-// Fires on pointerdown so it feels instant, never after the action.
+// Click fires on pointerdown so it feels instant, never after the action.
+// Both stay silent unless sound is switched on.
 let soundOn = localStorage.getItem('portfolio-sound') === 'on';
 let ctx = null, master = null;
-function thock() {
-  if (!soundOn) return;
+function ensureAudio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = 0.9;
@@ -14,6 +14,10 @@ function thock() {
     master.connect(comp).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
+}
+function thock() {
+  if (!soundOn) return;
+  ensureAudio();
   const t = ctx.currentTime;
   const detune = 0.97 + Math.random() * 0.06; // organic, never identical twice
   const tone = (type, f0, f1, dur, peak) => {
@@ -47,6 +51,44 @@ document.addEventListener('pointerdown', e => {
   if (e.target.closest('#soundBtn')) return; // toggle handles its own
   if (e.target.closest('a, button, .card, .tab')) thock();
 }, { passive: true });
+
+// Soft tick when hovering navbar sections: much quieter and shorter than
+// the click, so sweeping across the bar feels like a fingertip on keys.
+let lastTick = 0;
+function hoverTick() {
+  if (!soundOn) return;
+  const now = performance.now();
+  if (now - lastTick < 70) return; // no machine-gun sweep
+  lastTick = now;
+  ensureAudio();
+  const t = ctx.currentTime;
+  const detune = 0.98 + Math.random() * 0.04;
+  // faint body, barely there
+  const o = ctx.createOscillator(), og = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(1750 * detune, t);
+  o.frequency.exponentialRampToValueAtTime(1350 * detune, t + 0.03);
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(0.014, t + 0.002);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+  o.connect(og).connect(master); o.start(t); o.stop(t + 0.05);
+  // 8ms filtered noise, the tick itself
+  const len = Math.floor(ctx.sampleRate * 0.008);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 3900 * detune; bp.Q.value = 1.1;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.055, t);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+  src.connect(bp).connect(ng).connect(master); src.start(t);
+}
+if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  document.querySelectorAll('.tab, .top-links a, .top-links button')
+    .forEach(el => el.addEventListener('mouseenter', hoverTick));
+}
 
 const titles = { selected: 'Selected work', case: 'Case studies', visuals: 'Visuals', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
