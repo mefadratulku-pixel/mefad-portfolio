@@ -431,64 +431,20 @@ if (soundBtn) {
   });
 }
 
-// Jaw-dropping triple-wave liquid ripple + magnetic micro-pull on Download CV.
+// Stable Download CV button with a slow, eye-soothing lime ripple fill.
 const cvBtn = document.querySelector('.cv-btn');
-if (cvBtn && !REDUCED_MOTION && FINE_POINTER) {
-  const glow = document.createElement('span');
-  glow.className = 'cv-glow';
-  glow.setAttribute('aria-hidden', 'true');
-  cvBtn.appendChild(glow);
-
-  const spawnCVWaves = (clientX, clientY) => {
+if (cvBtn) {
+  const fill = document.createElement('span');
+  fill.className = 'cv-fill';
+  fill.setAttribute('aria-hidden', 'true');
+  cvBtn.appendChild(fill);
+  const setOrigin = e => {
     const rect = cvBtn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2.15;
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    ['', 'ring', 'echo'].forEach(mod => {
-      const wave = document.createElement('span');
-      wave.className = mod ? `cv-ripple ${mod}` : 'cv-ripple';
-      wave.style.width = wave.style.height = size + 'px';
-      wave.style.left = x + 'px';
-      wave.style.top = y + 'px';
-      cvBtn.appendChild(wave);
-      wave.addEventListener('animationend', () => wave.remove(), { once: true });
-    });
+    cvBtn.style.setProperty('--fx', `${((e.clientX - rect.left) / rect.width * 100).toFixed(1)}%`);
+    cvBtn.style.setProperty('--fy', `${((e.clientY - rect.top) / rect.height * 100).toFixed(1)}%`);
   };
-
-  let lastMoveWave = 0;
-  cvBtn.addEventListener('pointerenter', e => {
-    const rect = cvBtn.getBoundingClientRect();
-    cvBtn.style.setProperty('--gx', `${e.clientX - rect.left}px`);
-    cvBtn.style.setProperty('--gy', `${e.clientY - rect.top}px`);
-    spawnCVWaves(e.clientX, e.clientY);
-  });
-  cvBtn.addEventListener('pointermove', e => {
-    const rect = cvBtn.getBoundingClientRect();
-    const lx = e.clientX - rect.left;
-    const ly = e.clientY - rect.top;
-    cvBtn.style.setProperty('--gx', `${lx}px`);
-    cvBtn.style.setProperty('--gy', `${ly}px`);
-    // Subtle magnetic pull toward cursor
-    const mx = ((lx / rect.width) - 0.5) * 6;
-    const my = ((ly / rect.height) - 0.5) * 4;
-    cvBtn.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
-    // Gentle trailing echo wave as cursor glides across
-    const now = performance.now();
-    if (now - lastMoveWave > 320) {
-      lastMoveWave = now;
-      const size = Math.max(rect.width, rect.height) * 1.4;
-      const echo = document.createElement('span');
-      echo.className = 'cv-ripple echo';
-      echo.style.width = echo.style.height = size + 'px';
-      echo.style.left = lx + 'px';
-      echo.style.top = ly + 'px';
-      cvBtn.appendChild(echo);
-      echo.addEventListener('animationend', () => echo.remove(), { once: true });
-    }
-  }, { passive: true });
-  cvBtn.addEventListener('pointerleave', () => {
-    cvBtn.style.transform = '';
-  });
+  cvBtn.addEventListener('pointerenter', setOrigin, { passive: true });
+  cvBtn.addEventListener('pointerleave', setOrigin, { passive: true });
 }
 
 // Delicate glass light refraction wave on card hover (throttled so sweeping stays silky).
