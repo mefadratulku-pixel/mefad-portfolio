@@ -454,20 +454,139 @@ if (cvBtn) {
   cvBtn.addEventListener('pointerleave', setOrigin, { passive: true });
 }
 
-// Smooth code-based pixel ripple radiating softly from pointer entry point.
+// ---- Canvas PixelFX multi-wave ripple engine (depth, interference, long distance) ----
+const activeCanvases = new WeakMap();
+function getPixelStage(host) {
+  let state = activeCanvases.get(host);
+  if (state) return state;
+  const rect = host.getBoundingClientRect();
+  const canvas = document.createElement('canvas');
+  canvas.className = 'px-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const c = canvas.getContext('2d');
+  c.scale(dpr, dpr);
+  host.classList.add('ripple-host');
+  host.appendChild(canvas);
+
+  state = { canvas, c, w, h, waves: [], raf: 0 };
+  activeCanvases.set(host, state);
+
+  const render = now => {
+    const { c: ctx2d, w: W, h: H, waves } = state;
+    ctx2d.clearRect(0, 0, W, H);
+    // Prune settled waves.
+    for (let i = waves.length - 1; i >= 0; i--) {
+      if ((now - waves[i].t0) > waves[i].life) waves.splice(i, 1);
+    }
+    if (!waves.length) {
+      canvas.remove();
+      activeCanvases.delete(host);
+      state.raf = 0;
+      return;
+    }
+
+    // Quantized pixel lattice (fine detail + unmistakable pixel craft).
+    const cell = W < 160 ? 5 : W < 420 ? 7 : 8;
+    const gap = 1;
+    const cols = Math.ceil(W / cell);
+    const rows = Math.ceil(H / cell);
+
+    for (let gy = 0; gy < rows; gy++) {
+      const py = gy * cell + cell * 0.5;
+      for (let gx = 0; gx < cols; gx++) {
+        const px = gx * cell + cell * 0.5;
+        let energy = 0;
+        let lime = 0;
+        for (let wi = 0; wi < waves.length; wi++) {
+          const wv = waves[wi];
+          const age = (now - wv.t0) / 1000;
+          const p = (now - wv.t0) / wv.life;
+          const dx = px - wv.x;
+          const dy = py - wv.y;
+          const dist = Math.hypot(dx, dy);
+          const front = age * wv.speed;
+          // Trailing multi-crest packet with smooth Gaussian envelope for real wavy depth.
+          const delta = front - dist;
+          if (delta < -28 || delta > wv.span) continue;
+          const env = Math.exp(-Math.pow((delta - wv.span * 0.28) / (wv.span * 0.42), 2));
+          const fade = Math.pow(1 - p, 1.35) * wv.amp;
+          const s = Math.sin(delta * wv.freq) * env * fade;
+          energy += s;
+          if (s > 0.34) lime += (s - 0.34) * wv.limeBoost;
+        }
+        const mag = Math.abs(energy);
+        if (mag < 0.065) continue;
+
+        // Quantized step-size creates crisp depth between trough, crest & peak pixels.
+        const norm = Math.min(1, mag);
+        const sSize = Math.max(2, Math.round((cell - gap) * (0.42 + norm * 0.58)));
+        const off = (cell - sSize) * 0.5;
+
+        if (energy > 0) {
+          // Wave crest: bright glass white with acid-lime sparks at steepest peaks.
+          if (lime > 0.14) {
+            const la = Math.min(0.88, lime * 1.15);
+            ctx2d.fillStyle = `rgba(215,255,0,${la.toFixed(3)})`;
+          } else {
+            const wa = Math.min(0.76, norm * 0.72);
+            ctx2d.fillStyle = `rgba(255,255,255,${wa.toFixed(3)})`;
+          }
+        } else {
+          // Wave trough: subtle dark refraction shadow for genuine 3D depth.
+          const da = Math.min(0.32, norm * 0.36);
+          ctx2d.fillStyle = `rgba(0,0,0,${da.toFixed(3)})`;
+        }
+        ctx2d.fillRect(Math.round(gx * cell + off), Math.round(gy * cell + off), sSize, sSize);
+      }
+    }
+    state.raf = requestAnimationFrame(render);
+  };
+
+  state.kick = () => {
+    if (!state.raf) state.raf = requestAnimationFrame(render);
+  };
+  return state;
+}
+
+function dropPixelWave(host, clientX, clientY, opts = {}) {
+  if (REDUCED_MOTION || !host) return;
+  const rect = host.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return;
+  const st = getPixelStage(host);
+  const maxDim = Math.hypot(rect.width, rect.height);
+  st.waves.push({
+    x: clientX - rect.left,
+    y: clientY - rect.top,
+    t0: performance.now(),
+    speed: opts.speed || Math.max(220, maxDim * 0.52),
+    freq: opts.freq || 0.24,
+    span: opts.span || Math.max(150, maxDim * 0.42),
+    life: opts.life || 1750,
+    amp: opts.amp || 0.95,
+    limeBoost: opts.limeBoost || 0.95
+  });
+  if (st.waves.length > 5) st.waves.shift();
+  st.kick();
+}
+
+// Smooth DOM pixel ripple for tiny text controls (tabs, nav links).
 function spawnPixelRipple(host, clientX, clientY, opts = {}) {
   if (REDUCED_MOTION || !host) return;
   const rect = host.getBoundingClientRect();
   const ox = clientX - rect.left;
   const oy = clientY - rect.top;
-  const step = opts.step || 16;
+  const step = opts.step || 10;
   const rings = opts.rings || 3;
-  const color = opts.color || 'rgba(255,255,255,.32)';
-  const peak = opts.peak || 0.42;
+  const color = opts.color || 'rgba(215,255,0,.78)';
+  const peak = opts.peak || 0.52;
   const wrap = document.createElement('span');
   wrap.className = 'px-wave';
   wrap.setAttribute('aria-hidden', 'true');
-  const maxDelay = rings * 140;
   for (let r = 0; r <= rings; r++) {
     const count = r === 0 ? 1 : r * 8;
     const rad = r * step;
@@ -480,43 +599,51 @@ function spawnPixelRipple(host, clientX, clientY, opts = {}) {
       cell.className = 'px-cell';
       cell.style.left = px.toFixed(1) + 'px';
       cell.style.top = py.toFixed(1) + 'px';
-      cell.style.setProperty('--px', (opts.size || 8) + 'px');
+      cell.style.setProperty('--px', (opts.size || 5) + 'px');
       cell.style.setProperty('--px-c', color);
-      cell.style.setProperty('--po', (peak * (1 - r / (rings + 1.6))).toFixed(2));
-      cell.style.setProperty('--d', (r * 72 + (i % 3) * 18) + 'ms');
+      cell.style.setProperty('--po', (peak * (1 - r / (rings + 1.5))).toFixed(2));
+      cell.style.setProperty('--d', (r * 65 + (i % 3) * 16) + 'ms');
       wrap.appendChild(cell);
     }
   }
   host.classList.add('ripple-host');
   host.appendChild(wrap);
-  setTimeout(() => wrap.remove(), 860 + maxDelay);
+  setTimeout(() => wrap.remove(), 900 + rings * 140);
 }
 
-// Smooth pixel ripple on card hover (throttled so sweeping stays silky).
+// Rich interactive canvas waves on artwork cards: enter, glide wake, and click shockwave.
 if (grid && !REDUCED_MOTION && FINE_POINTER) {
-  let lastCardWave = 0;
+  let lastMove = 0;
   grid.addEventListener('pointerenter', e => {
     const thumb = e.target.closest && e.target.closest('.thumb');
     if (!thumb) return;
-    const now = performance.now();
-    if (now - lastCardWave < 160) return;
-    lastCardWave = now;
-    spawnPixelRipple(thumb, e.clientX, e.clientY, {
-      step: 22, rings: 3, size: 10, color: 'rgba(255,255,255,.38)', peak: 0.45
-    });
+    dropPixelWave(thumb, e.clientX, e.clientY, { amp: 0.95, limeBoost: 1.05, life: 1850 });
   }, true);
+  grid.addEventListener('pointermove', e => {
+    const thumb = e.target.closest && e.target.closest('.thumb');
+    if (!thumb) return;
+    const now = performance.now();
+    if (now - lastMove < 170) return;
+    lastMove = now;
+    dropPixelWave(thumb, e.clientX, e.clientY, { amp: 0.56, freq: 0.28, span: 130, life: 1300, limeBoost: 0.7 });
+  }, { passive: true });
+  grid.addEventListener('pointerdown', e => {
+    const thumb = e.target.closest && e.target.closest('.thumb');
+    if (!thumb) return;
+    dropPixelWave(thumb, e.clientX, e.clientY, { amp: 1.25, freq: 0.2, span: 240, life: 2100, limeBoost: 1.35 });
+  }, { passive: true });
 }
 
-// Whisper-soft lime pixel ripple on tabs and nav links.
+// Crisp lime pixel wave on tabs, nav links, and sound toggle.
 if (!REDUCED_MOTION && FINE_POINTER) {
   document.querySelectorAll('.tab, .top-links a, #soundBtn').forEach(el => {
     let lastElWave = 0;
     el.addEventListener('pointerenter', e => {
       const now = performance.now();
-      if (now - lastElWave < 200) return;
+      if (now - lastElWave < 180) return;
       lastElWave = now;
       spawnPixelRipple(el, e.clientX, e.clientY, {
-        step: 11, rings: 2, size: 5, color: 'rgba(215,255,0,.75)', peak: 0.48
+        step: 10, rings: 3, size: 4.5, color: 'rgba(215,255,0,.85)', peak: 0.55
       });
     }, { passive: true });
   });
