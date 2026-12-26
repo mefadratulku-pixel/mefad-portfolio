@@ -156,27 +156,38 @@ if (FINE_POINTER) {
     .forEach(el => el.addEventListener('mouseenter', playHover));
 }
 
-// Single delegated pointerdown handler for instant audio + tactile ripple.
+// Helper: spawns a smooth, dual-wave liquid ripple centered at (clientX, clientY).
+function spawnLiquidRipple(host, clientX, clientY, cls = 'ripple', scale = 2.1, dual = false) {
+  if (REDUCED_MOTION || !host) return;
+  const rect = host.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * scale;
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const make = extra => {
+    const el = document.createElement('span');
+    el.className = extra ? `${cls} ${extra}` : cls;
+    el.style.width = el.style.height = size + 'px';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    host.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  };
+  make('');
+  if (dual) make('ring');
+}
+
+// Single delegated pointerdown handler for instant audio + tactile liquid ripple.
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#soundBtn')) {
     if (e.target.closest('.tab')) playTab();
     else if (e.target.closest('#layoutBtn')) playLayout();
     else if (e.target.closest('a, button, .card')) playClick();
   }
-  if (REDUCED_MOTION) return;
   const el = e.target.closest('.tab, button, .cv-btn, .card');
   if (!el) return;
   const host = el.classList.contains('card') ? (el.querySelector('.thumb') || el) : el;
   host.classList.add('ripple-host');
-  const rect = host.getBoundingClientRect();
-  const size = Math.max(rect.width, rect.height) * 2;
-  const r = document.createElement('span');
-  r.className = 'ripple';
-  r.style.width = r.style.height = size + 'px';
-  r.style.left = (e.clientX - rect.left - size / 2) + 'px';
-  r.style.top = (e.clientY - rect.top - size / 2) + 'px';
-  host.appendChild(r);
-  r.addEventListener('animationend', () => r.remove(), { once: true });
+  spawnLiquidRipple(host, e.clientX, e.clientY, 'ripple', el.classList.contains('card') ? 1.5 : 2.1, el.classList.contains('card') || el.classList.contains('cv-btn'));
 }, { passive: true });
 
 // ---- Portfolio filtering & zero-reflow masonry ----
@@ -347,7 +358,7 @@ if (soundBtn) {
   });
 }
 
-// Eye-soothing hover ripple + cursor-following silk sheen on CV button.
+// Eye-soothing dual-wave liquid ripple + cursor-following silk sheen on CV button.
 const cvBtn = document.querySelector('.cv-btn');
 if (cvBtn && !REDUCED_MOTION && FINE_POINTER) {
   const glow = document.createElement('span');
@@ -360,33 +371,21 @@ if (cvBtn && !REDUCED_MOTION && FINE_POINTER) {
     cvBtn.style.setProperty('--gy', `${e.clientY - rect.top}px`);
   }, { passive: true });
   cvBtn.addEventListener('mouseenter', e => {
-    const rect = cvBtn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2.4;
-    const ripple = document.createElement('span');
-    ripple.className = 'cv-ripple';
-    ripple.style.width = ripple.style.height = size + 'px';
-    ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-    ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-    cvBtn.appendChild(ripple);
-    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    spawnLiquidRipple(cvBtn, e.clientX, e.clientY, 'cv-ripple', 2.25, true);
   });
 }
 
-// Subtle eye-soothing bloom on card hover.
+// Delicate glass light refraction wave on card hover (throttled so sweeping stays silky).
 if (grid && !REDUCED_MOTION && FINE_POINTER) {
+  let lastCardWave = 0;
   grid.addEventListener('pointerenter', e => {
     const thumb = e.target.closest && e.target.closest('.thumb');
     if (!thumb) return;
+    const now = performance.now();
+    if (now - lastCardWave < 120) return;
+    lastCardWave = now;
     thumb.classList.add('ripple-host');
-    const rect = thumb.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 1.4;
-    const r = document.createElement('span');
-    r.className = 'ripple';
-    r.style.width = r.style.height = size + 'px';
-    r.style.left = (e.clientX - rect.left - size / 2) + 'px';
-    r.style.top = (e.clientY - rect.top - size / 2) + 'px';
-    thumb.appendChild(r);
-    r.addEventListener('animationend', () => r.remove(), { once: true });
+    spawnLiquidRipple(thumb, e.clientX, e.clientY, 'ripple', 1.35, true);
   }, true);
 }
 

@@ -106,32 +106,65 @@ img{max-width:100%;display:block}
 .cv-btn:hover .cv-arrow{transform:translateY(2px)}
 .cv-glow{
   position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
-  background:radial-gradient(140px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),transparent 70%);
-  transition:opacity .45s var(--ease);
+  background:radial-gradient(160px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.22) 0%,rgba(215,255,0,.08) 40%,transparent 72%);
+  transition:opacity .55s var(--ease);
 }
 .cv-btn:hover .cv-glow{opacity:1}
+.cv-btn:hover .cv-glow::after{opacity:1}
 .cv-btn > :not(.cv-glow):not(.cv-ripple):not(.ripple){position:relative;z-index:1}
-.cv-ripple{
-  position:absolute;border-radius:50%;pointer-events:none;z-index:0;
-  background:radial-gradient(circle,rgba(255,255,255,.22) 0%,rgba(255,255,255,.08) 42%,transparent 72%);
-  transform:scale(0);opacity:.9;
-  animation:soothe-ripple 1.05s cubic-bezier(.16,1,.3,1) forwards;
+
+/* Dual-wave liquid ripple: inner mist + delicate expanding ring */
+.cv-ripple,
+.ripple{
+  position:absolute;border-radius:50%;pointer-events:none;z-index:2;
+  transform:translate(-50%,-50%) scale(0);
+  will-change:transform,opacity;
 }
-@keyframes soothe-ripple{
-  0%{transform:scale(0);opacity:.85}
-  45%{opacity:.48}
-  100%{transform:scale(1);opacity:0}
+.cv-ripple{
+  z-index:0;
+  background:radial-gradient(circle,rgba(255,255,255,.04) 0%,rgba(255,255,255,.16) 46%,rgba(255,255,255,0) 70%);
+  box-shadow:inset 0 0 24px rgba(255,255,255,.22);
+  animation:liquid-wave 1.15s cubic-bezier(.12,.88,.22,1) forwards;
+}
+.cv-ripple.ring{
+  background:transparent;
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:none;
+  animation:liquid-ring 1.3s cubic-bezier(.14,.84,.24,1) .08s forwards;
+}
+@keyframes liquid-wave{
+  0%{transform:translate(-50%,-50%) scale(.04);opacity:0}
+  18%{opacity:.9}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:0}
+}
+@keyframes liquid-ring{
+  0%{transform:translate(-50%,-50%) scale(.06);opacity:0}
+  15%{opacity:.75}
+  100%{transform:translate(-50%,-50%) scale(1.08);opacity:0}
 }
 
 .ripple-host{position:relative;overflow:hidden}
-.ripple{
-  position:absolute;border-radius:50%;pointer-events:none;z-index:2;
-  background:radial-gradient(circle,rgba(0,0,0,.09) 0%,rgba(0,0,0,.035) 45%,transparent 72%);
-  transform:scale(0);opacity:.9;
-  animation:soothe-ripple .85s cubic-bezier(.16,1,.3,1) forwards;
+/* Light refraction sheen on image cards (never muddy dark gray) */
+.thumb .ripple{
+  background:radial-gradient(circle,rgba(255,255,255,.28) 0%,rgba(255,255,255,.14) 38%,rgba(255,255,255,0) 70%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);
+  animation:liquid-wave 1.05s cubic-bezier(.12,.88,.22,1) forwards;
+}
+.thumb .ripple.ring{
+  background:transparent;
+  border:1px solid rgba(255,255,255,.32);
+  box-shadow:none;
+  animation:liquid-ring 1.2s cubic-bezier(.14,.84,.24,1) .07s forwards;
+}
+/* Whisper-soft mist ripple on tabs & controls */
+.tab .ripple,
+button .ripple{
+  background:radial-gradient(circle,rgba(215,255,0,.22) 0%,rgba(0,0,0,.04) 48%,transparent 72%);
+  animation:liquid-wave .82s cubic-bezier(.14,.86,.22,1) forwards;
 }
 .cv-btn .ripple{
-  background:radial-gradient(circle,rgba(255,255,255,.26) 0%,rgba(255,255,255,.09) 45%,transparent 72%);
+  background:radial-gradient(circle,rgba(255,255,255,.24) 0%,rgba(255,255,255,.08) 46%,transparent 72%);
+  animation:liquid-wave .95s cubic-bezier(.14,.86,.22,1) forwards;
 }
 .tab.ripple-host{border-radius:6px}
 
