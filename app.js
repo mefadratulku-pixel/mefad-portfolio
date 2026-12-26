@@ -316,9 +316,13 @@ const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(e
 }, { threshold: 0.04, rootMargin: '0px 0px -3% 0px' }) : null;
 
 function armReveal() {
+  let idx = 0;
   document.querySelectorAll('.card:not([hidden]), .awards:not([hidden])').forEach(el => {
     if (el.classList.contains('in')) return;
     const r = el.getBoundingClientRect();
+    const delay = Math.min(idx * 40, 200);
+    el.style.setProperty('--stagger', delay + 'ms');
+    idx++;
     if (!revealIO || (r.top < innerHeight && r.bottom > 0)) el.classList.add('in');
     else revealIO.observe(el);
   });
@@ -519,15 +523,32 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   const tag = fc.querySelector('.figma-tag');
 
   let visible = false, lastLabel = 'Mefad', lastActive = false;
+  let tx = -60, ty = -60, cx = -60, cy = -60, cRaf = 0;
   const setTag = (text, active) => {
     if (text !== lastLabel) { tag.textContent = text; lastLabel = text; }
     if (active !== lastActive) { fc.classList.toggle('active', active); lastActive = active; }
   };
+  const tickCursor = () => {
+    cx += (tx - cx) * 0.36;
+    cy += (ty - cy) * 0.36;
+    fc.style.setProperty('--fx', cx.toFixed(1) + 'px');
+    fc.style.setProperty('--fy', cy.toFixed(1) + 'px');
+    if (Math.abs(tx - cx) > 0.2 || Math.abs(ty - cy) > 0.2) {
+      cRaf = requestAnimationFrame(tickCursor);
+    } else {
+      cRaf = 0;
+    }
+  };
 
   window.addEventListener('pointermove', e => {
-    fc.style.setProperty('--fx', (e.clientX - 3) + 'px');
-    fc.style.setProperty('--fy', (e.clientY - 2) + 'px');
-    if (!visible) { visible = true; fc.classList.add('on'); }
+    tx = e.clientX - 3;
+    ty = e.clientY - 2;
+    if (!visible) {
+      cx = tx; cy = ty;
+      visible = true;
+      fc.classList.add('on');
+    }
+    if (!cRaf) cRaf = requestAnimationFrame(tickCursor);
     const card = e.target.closest && e.target.closest('.card');
     if (card && !card.hidden) {
       const t = card.querySelector('h3');
