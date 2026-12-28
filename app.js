@@ -692,11 +692,14 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // Applied via CSS vars to card images (.thumb) only. Text/buttons: none.
   let jx = 0, jv = 0, raf = 0, lastT = performance.now(), lastY = scrollY;
   const jellyApply = () => {
-    root.style.setProperty('--jelly-y', (jx * 0.65).toFixed(3) + 'deg');   // skewY bend
-    root.style.setProperty('--jelly-x', (-jx * 0.32).toFixed(3) + 'deg');  // skewX twist
-    root.style.setProperty('--jelly-r', (jx * 0.13).toFixed(3) + 'deg');   // slight rotate
-    root.style.setProperty('--jelly-sx', (1 + Math.abs(jx) * 0.004).toFixed(4));
-    root.style.setProperty('--jelly-sy', (1 - Math.abs(jx) * 0.005).toFixed(4));
+    // Twisted through the middle, not tilted: skewX dominant, rotateY
+    // opposite sign wrings it, skewY/rotate kept near zero.
+    root.style.setProperty('--jelly-x', (-jx * 0.72).toFixed(3) + 'deg');  // skewX twist, dominant
+    root.style.setProperty('--jelly-ry', (jx * 1.5).toFixed(3) + 'deg');   // perspective wring, opposite
+    root.style.setProperty('--jelly-y', (jx * 0.08).toFixed(3) + 'deg');   // minimal bend
+    root.style.setProperty('--jelly-r', (jx * 0.03).toFixed(3) + 'deg');   // almost no tilt
+    root.style.setProperty('--jelly-sx', (1 - Math.abs(jx) * 0.006).toFixed(4));
+    root.style.setProperty('--jelly-sy', (1 + Math.abs(jx) * 0.004).toFixed(4));
   };
   window.__jellyKick = (vel) => { if (!REDUCED_MOTION) jv += Math.max(-2.6, Math.min(2.6, vel * 0.018)); kick(); };
 
@@ -817,4 +820,23 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   document.body.dataset.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'selected';
   paint(document.body.dataset.view);
   if (document.body.dataset.view !== 'selected') scrollTo(0, 0);
+})();
+
+// ---- Mobile mega menu ----
+(() => {
+  const btn = document.getElementById('menuBtn');
+  const menu = document.getElementById('megaMenu');
+  const close = document.getElementById('menuClose');
+  if (!btn || !menu) return;
+  const open = () => { menu.hidden = false; requestAnimationFrame(() => document.body.classList.add('menu-open')); btn.setAttribute('aria-expanded','true'); };
+  const shut = () => { document.body.classList.remove('menu-open'); btn.setAttribute('aria-expanded','false'); setTimeout(() => { menu.hidden = true; }, 580); };
+  btn.addEventListener('click', open);
+  if (close) close.addEventListener('click', shut);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) shut(); });
+  menu.querySelectorAll('[data-view-link]').forEach(el => el.addEventListener('click', () => {
+    shut();
+    const tab = document.querySelector(`.tab[data-target="${el.dataset.viewLink}"]`);
+    if (tab) tab.click();
+  }));
+  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', shut));
 })();

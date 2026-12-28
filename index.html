@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body data-view="selected">
   <a class="skip-link" href="#selected">Skip to work</a>
@@ -28,7 +28,30 @@
       <a href="#education">Education</a>
       <button type="button" id="soundBtn" aria-pressed="true" title="Toggle sound">[Sound On]</button>
     </nav>
+    <button type="button" id="menuBtn" aria-expanded="false" aria-controls="megaMenu">Menu <span aria-hidden="true">+</span></button>
   </header>
+
+  <div class="mega" id="megaMenu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <div class="mega-head">
+      <span>Mefaduzzaman Ratul</span>
+      <button type="button" id="menuClose" aria-label="Close menu">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <nav class="mega-links" aria-label="Menu">
+      <button type="button" data-view-link="selected"><em>01</em>Selected</button>
+      <button type="button" data-view-link="case"><em>02</em>Case Study</button>
+      <button type="button" data-view-link="recognition"><em>03</em>Recognition</button>
+      <button type="button" data-view-link="education"><em>04</em>Education</button>
+      <a href="/Mefaduzzaman_Ratul_CV.pdf" download="Mefaduzzaman_Ratul_CV.pdf"><em>05</em>Download CV <span aria-hidden="true">↓</span></a>
+    </nav>
+    <div class="mega-foot">
+      <a href="mailto:mefadratulku@gmail.com">mefadratulku@gmail.com</a>
+      <div class="mega-social">
+        <a href="https://behance.net/mefad46" target="_blank" rel="noopener">Behance</a>
+        <a href="https://linkedin.com/in/mefad46" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.facebook.com/Mefad.46" target="_blank" rel="noopener">Facebook</a>
+      </div>
+    </div>
+  </div>
 
   <main id="top">
     <section class="hero">
@@ -141,6 +164,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=15" defer></script>
+  <script src="app.js?v=17" defer></script>
 </body>
 </html>
