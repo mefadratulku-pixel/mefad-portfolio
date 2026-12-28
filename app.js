@@ -680,10 +680,11 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // The strip itself slides left/right with the gallery past the fixed
   // center marker, like a real scale moving under a pointer.
   const RULER_UNIT = 64, RULER_N = 21;
+  const RULER_MIN = -5, RULER_MAX = 26;
   if (pinStrip) {
-    pinStrip.style.width = ((RULER_N - 1) * RULER_UNIT + 1) + 'px';
+    pinStrip.style.width = ((RULER_MAX - RULER_MIN) * RULER_UNIT + 1) + 'px';
     let nums = '';
-    for (let i = 0; i < RULER_N; i++) nums += `<b style="left:${i * RULER_UNIT}px">${i + 1}</b>`;
+    for (let i = RULER_MIN; i <= RULER_MAX; i++) nums += `<b data-n="${i}" style="left:${(i - RULER_MIN) * RULER_UNIT}px">${i}</b>`;
     pinStrip.innerHTML = nums;
   }
   const tabsNav = [...document.querySelectorAll('.tab[data-target]')];
@@ -698,6 +699,8 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // the top lags; braking throws the lean the other way.
   let jx = 0, jv = 0, jt = 0, jtv = 0, raf = 0, lastT = performance.now();
   let prevY = scrollY, prevVel = 0, lastScrollT = 0;
+  const JELLY_GAIN = matchMedia('(max-width:760px)').matches ? 2.2 : 1;
+  const JELLY_MAX = JELLY_GAIN > 1 ? 2.6 : 1.6;
   const jellyApply = () => {
     root.style.setProperty('--jelly-x', (-jx * 0.72).toFixed(3) + 'deg');  // bottom-first skewX, dominant, ~1.15deg max
     root.style.setProperty('--jelly-tx', (-jt * 3.5).toFixed(2) + 'px');     // top follows late, small catch-up shift
@@ -707,7 +710,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     root.style.setProperty('--jelly-sx', (1 - Math.abs(jx) * 0.006).toFixed(4));
     root.style.setProperty('--jelly-sy', (1 + Math.abs(jx) * 0.004).toFixed(4));
   };
-  window.__jellyKick = (accel) => { if (!REDUCED_MOTION) jv += Math.max(-0.6, Math.min(0.6, accel * 0.008)); kick(); };
+  window.__jellyKick = (accel) => { if (!REDUCED_MOTION) jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)); kick(); };
 
   // Dock + pin state, all lerped in one rAF loop for butter smoothness.
   let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
@@ -737,7 +740,20 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       // Strip slides with the images: current work's big tick sits under
       // the fixed center marker. Same lerped prog as the track = in sync.
       const cx = pinRuler.clientWidth / 2;
-      pinStrip.style.transform = `translate3d(${(cx - prog * (RULER_N - 1) * RULER_UNIT).toFixed(1)}px,0,0)`;
+      pinStrip.style.transform = `translate3d(${(cx - (prog * (RULER_N - 1) + 1 - RULER_MIN) * RULER_UNIT).toFixed(1)}px,0,0)`;
+      // Wave magnification: current number biggest, neighbors taper
+      // by distance, ticks grow with their number. Continuous with
+      // fractional progress, so it swells smoothly as it moves.
+      const pos = prog * (RULER_N - 1) + 1;
+      const cur = Math.round(pos);
+      if (!pinStrip._nums) pinStrip._nums = [...pinStrip.querySelectorAll('b')];
+      for (const b of pinStrip._nums) {
+        const d = Math.abs(+b.dataset.n - pos);
+        const mag = 1 + 0.85 * Math.exp(-(d * d) / 1.62);
+        b.style.setProperty('--mag', mag.toFixed(3));
+        b.style.color = `rgba(0,0,0,${(0.4 + 0.6 * (mag - 1) / 0.85).toFixed(3)})`;
+        b.classList.toggle('on', +b.dataset.n === cur);
+      }
       pinRuler.setAttribute('aria-valuenow', String(Math.round(prog * 100)));
     }
     window.__pinProgress = prog;
@@ -756,12 +772,12 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     if (!REDUCED_MOTION) {
       const vel = (scrollY - prevY) / f; prevY = scrollY;
       const accel = vel - prevVel; prevVel = vel;
-      jv += Math.max(-0.6, Math.min(0.6, accel * 0.008)) + vel * 0.00015 * f;
+      jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)) + vel * 0.00015 * JELLY_GAIN * f;
       // Bottom spring (stiffness 0.045, damping 0.88: gentle overshoot)
       jv += (-jx * 0.045) * f;
       jv *= Math.pow(0.88, f);
       jx += jv * f;
-      jx = Math.max(-1.6, Math.min(1.6, jx));
+      jx = Math.max(-JELLY_MAX, Math.min(JELLY_MAX, jx));
       // Top follower spring: chases jx late and overshoots slightly,
       // so the top leans in after the bottom has already moved.
       jtv = (jtv + (jx - jt) * 0.02 * f) * Math.pow(0.80, f);
@@ -829,6 +845,67 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
     });
   }
+  // Horizontal swipe/drag on the gallery images drives the pinned
+  // gallery. touch-action:pan-y keeps native vertical scroll; we take
+  // over only once the gesture is clearly horizontal, with momentum.
+  if (track && wrap) {
+    let gOn = false, gLock = false, gX = 0, gY = 0, gScroll = 0, gVel = 0, gLastX = 0, gLastT = 0, gMom = 0, gPrevVel = 0;
+    const gBounds = () => { const start = wrap.getBoundingClientRect().top + scrollY - 56; return [start, start + dist]; };
+    const gResist = (target) => { const [lo, hi] = gBounds();
+      if (target < lo) return lo + (target - lo) * 0.22;
+      if (target > hi) return hi + (target - hi) * 0.22;
+      return target; };
+    const gSpringBack = () => { const [lo, hi] = gBounds();
+      const bound = scrollY < lo ? lo : scrollY > hi ? hi : null;
+      if (bound === null) return;
+      const step = () => { const d = bound - scrollY;
+        if (Math.abs(d) < 1) { scrollTo({ top: bound, behavior: 'instant' }); gMom = 0; kick(); return; }
+        scrollTo({ top: scrollY + d * 0.16, behavior: 'instant' }); kick();
+        gMom = requestAnimationFrame(step); };
+      gMom = requestAnimationFrame(step); };
+    const gStop = () => { if (gMom) cancelAnimationFrame(gMom); gMom = 0; };
+    track.addEventListener('pointerdown', (e) => {
+      gStop(); gOn = true; gLock = false; gX = gLastX = e.clientX; gY = e.clientY;
+      gScroll = scrollY; gVel = 0; gPrevVel = 0; gLastT = performance.now();
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (!gOn) return;
+      const dx = e.clientX - gX, dy = e.clientY - gY;
+      if (!gLock && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        gLock = true; try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (!gLock) return;
+      const now = performance.now();
+      if (now > gLastT) {
+        gVel = (e.clientX - gLastX) / (now - gLastT);
+        // Drag acceleration feeds the same inertia wobble as scroll.
+        if (window.__jellyKick) window.__jellyKick(-(gVel - gPrevVel) * 16.7);
+        gPrevVel = gVel;
+      }
+      gLastX = e.clientX; gLastT = now;
+      scrollTo({ top: gResist(gScroll - dx * 2.2), behavior: 'instant' });
+      kick();
+    });
+    const gEnd = () => {
+      if (!gOn) return; gOn = false;
+      if (!gLock) return;
+      const [lo, hi] = gBounds();
+      if (scrollY < lo || scrollY > hi) { gSpringBack(); return; }
+      if (Math.abs(gVel) < 0.05) return;
+      let v = -gVel * 2.2 * 16.7;
+      const step = () => {
+        v *= 0.94;
+        if (Math.abs(v) < 0.4) { gMom = 0; gSpringBack(); return; }
+        scrollTo({ top: gResist(scrollY + v), behavior: 'instant' }); kick();
+        const [lo2, hi2] = gBounds();
+        if (scrollY < lo2 - 90 || scrollY > hi2 + 90) { gSpringBack(); return; }
+        gMom = requestAnimationFrame(step);
+      };
+      gMom = requestAnimationFrame(step);
+    };
+    track.addEventListener('pointerup', gEnd);
+    track.addEventListener('pointercancel', gEnd);
+  }
   addEventListener('hashchange', () => showView(location.hash.slice(1) || 'selected', false));
   addEventListener('popstate', () => showView(location.hash.slice(1) || 'selected', false));
   document.body.dataset.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'selected';
@@ -840,12 +917,11 @@ if (FINE_POINTER && !REDUCED_MOTION) {
 (() => {
   const btn = document.getElementById('menuBtn');
   const menu = document.getElementById('megaMenu');
-  const close = document.getElementById('menuClose');
   if (!btn || !menu) return;
-  const open = () => { menu.hidden = false; requestAnimationFrame(() => document.body.classList.add('menu-open')); btn.setAttribute('aria-expanded','true'); };
-  const shut = () => { document.body.classList.remove('menu-open'); btn.setAttribute('aria-expanded','false'); setTimeout(() => { menu.hidden = true; }, 580); };
-  btn.addEventListener('click', open);
-  if (close) close.addEventListener('click', shut);
+  const label = btn.querySelector('.menu-label');
+  const open = () => { menu.hidden = false; requestAnimationFrame(() => document.body.classList.add('menu-open')); btn.setAttribute('aria-expanded','true'); btn.setAttribute('aria-label','Close index'); if (label) label.textContent = 'Close'; };
+  const shut = () => { document.body.classList.remove('menu-open'); btn.setAttribute('aria-expanded','false'); btn.setAttribute('aria-label','Open index'); if (label) label.textContent = 'Index'; setTimeout(() => { if (!document.body.classList.contains('menu-open')) menu.hidden = true; }, 580); };
+  btn.addEventListener('click', () => document.body.classList.contains('menu-open') ? shut() : open());
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) shut(); });
   menu.querySelectorAll('[data-view-link]').forEach(el => el.addEventListener('click', () => {
     shut();
