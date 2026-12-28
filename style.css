@@ -882,11 +882,12 @@ body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 }
 
 /* ---- Flow restructure: pinned gallery, sections, jelly images only ---- */
-:root{--jelly-x:0deg;--jelly-y:0deg;--jelly-r:0deg;--jelly-ry:0deg;--jelly-sx:1;--jelly-sy:1}
+:root{--jelly-x:0deg;--jelly-tx:0px;--jelly-y:0deg;--jelly-r:0deg;--jelly-ry:0deg;--jelly-sx:1;--jelly-sy:1}
 .hero h1,.cv-row,.card h3,.awards,.about-line,.edu-row,.flow-title,.tab,.cv-btn{transform:none!important}
-/* Twist, wrung through the middle: dominant skewX + opposite perspective
-   rotateY, origin dead center, almost no tilt. Images only. */
-.card .thumb{transform:perspective(900px) rotateY(var(--jelly-ry)) skewX(var(--jelly-x)) skewY(var(--jelly-y)) rotate(var(--jelly-r)) scale(var(--jelly-sx),var(--jelly-sy));transform-origin:50% 50%;will-change:transform}
+/* Wringing twist, top stable: origin at the top edge, so skewX moves
+   the bottom first and most while the top stays put. The lagging
+   translateX/rotateY follower then brings the top after it. Images only. */
+.card .thumb{transform:translate3d(var(--jelly-tx),0,0) perspective(900px) rotateY(var(--jelly-ry)) skewX(var(--jelly-x)) skewY(var(--jelly-y)) rotate(var(--jelly-r)) scale(var(--jelly-sx),var(--jelly-sy));transform-origin:50% 0;will-change:transform}
 .pin-wrap{position:relative;height:var(--pin-h,300vh)}
 .pin-sticky{position:sticky;top:56px;height:calc(100svh - 56px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .pin-track{display:flex;gap:clamp(20px,3vw,44px);padding:0 var(--pad);width:max-content;will-change:transform;align-items:flex-start}

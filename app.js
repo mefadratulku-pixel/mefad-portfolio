@@ -690,18 +690,24 @@ if (FINE_POINTER && !REDUCED_MOTION) {
 
   // Jelly spring: underdamped, overshoots and oscillates like jelly.
   // Applied via CSS vars to card images (.thumb) only. Text/buttons: none.
-  let jx = 0, jv = 0, raf = 0, lastT = performance.now(), lastY = scrollY;
+  // Wringing lag: jx drives the bottom first (skewX from a top origin,
+  // so the top edge stays put and the bottom shifts most). jt is a slow
+  // spring follower of jx: the whole image, top included, catches up
+  // after, with a slight overshoot lean. Inertia, like a bus: driven by
+  // scroll acceleration, not velocity. Starting shifts the bottom and
+  // the top lags; braking throws the lean the other way.
+  let jx = 0, jv = 0, jt = 0, jtv = 0, raf = 0, lastT = performance.now();
+  let prevY = scrollY, prevVel = 0, lastScrollT = 0;
   const jellyApply = () => {
-    // Twisted through the middle, not tilted: skewX dominant, rotateY
-    // opposite sign wrings it, skewY/rotate kept near zero.
-    root.style.setProperty('--jelly-x', (-jx * 0.72).toFixed(3) + 'deg');  // skewX twist, dominant
-    root.style.setProperty('--jelly-ry', (jx * 1.5).toFixed(3) + 'deg');   // perspective wring, opposite
-    root.style.setProperty('--jelly-y', (jx * 0.08).toFixed(3) + 'deg');   // minimal bend
-    root.style.setProperty('--jelly-r', (jx * 0.03).toFixed(3) + 'deg');   // almost no tilt
+    root.style.setProperty('--jelly-x', (-jx * 0.72).toFixed(3) + 'deg');  // bottom-first skewX, dominant, ~1.15deg max
+    root.style.setProperty('--jelly-tx', (-jt * 3.5).toFixed(2) + 'px');     // top follows late, small catch-up shift
+    root.style.setProperty('--jelly-ry', (jt * 0.9).toFixed(3) + 'deg');   // perspective wring on the lagging follower
+    root.style.setProperty('--jelly-y', (jx * 0.05).toFixed(3) + 'deg');   // minimal bend
+    root.style.setProperty('--jelly-r', (jt * 0.02).toFixed(3) + 'deg');   // almost no tilt, and it arrives late
     root.style.setProperty('--jelly-sx', (1 - Math.abs(jx) * 0.006).toFixed(4));
     root.style.setProperty('--jelly-sy', (1 + Math.abs(jx) * 0.004).toFixed(4));
   };
-  window.__jellyKick = (vel) => { if (!REDUCED_MOTION) jv += Math.max(-2.6, Math.min(2.6, vel * 0.018)); kick(); };
+  window.__jellyKick = (accel) => { if (!REDUCED_MOTION) jv += Math.max(-0.6, Math.min(0.6, accel * 0.008)); kick(); };
 
   // Dock + pin state, all lerped in one rAF loop for butter smoothness.
   let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
@@ -743,18 +749,30 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     const ease = 1 - Math.pow(1 - 0.085, f); // heavy lerp = smooth
     dock += (dockTarget - dock) * ease;
     prog += (progTarget - prog) * (1 - Math.pow(1 - 0.075, f));
-    // Jelly spring integration (stiffness 0.045, damping 0.88: gentle overshoot)
+    // Inertia drive: frame velocity and its change (acceleration).
+    // Scroll start = positive accel, bottom shifts first, top lags.
+    // Scroll stop = velocity collapses, negative accel, lean reverses
+    // forward like braking. Constant speed barely leans.
     if (!REDUCED_MOTION) {
+      const vel = (scrollY - prevY) / f; prevY = scrollY;
+      const accel = vel - prevVel; prevVel = vel;
+      jv += Math.max(-0.6, Math.min(0.6, accel * 0.008)) + vel * 0.00015 * f;
+      // Bottom spring (stiffness 0.045, damping 0.88: gentle overshoot)
       jv += (-jx * 0.045) * f;
       jv *= Math.pow(0.88, f);
       jx += jv * f;
       jx = Math.max(-1.6, Math.min(1.6, jx));
+      // Top follower spring: chases jx late and overshoots slightly,
+      // so the top leans in after the bottom has already moved.
+      jtv = (jtv + (jx - jt) * 0.02 * f) * Math.pow(0.80, f);
+      jt += jtv * f;
+      jt = Math.max(-1.8, Math.min(1.8, jt));
       jellyApply();
-    }
+    } else { prevY = scrollY; }
     apply();
-    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01;
+    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01 || Math.abs(jt) > 0.01 || Math.abs(jtv) > 0.005 || (now - lastScrollT < 220);
     if (busy) raf = requestAnimationFrame(tick);
-    else { dock = dockTarget; prog = progTarget; jx = 0; jv = 0; jellyApply(); apply(); raf = 0; }
+    else { dock = dockTarget; prog = progTarget; jx = 0; jv = 0; jt = 0; jtv = 0; prevVel = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
@@ -762,11 +780,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); kick(); });
   addEventListener('resize', () => { measure(); kick(); }, { passive: true });
   addEventListener('load', () => { measure(); kick(); });
-  addEventListener('scroll', () => {
-    const vel = scrollY - lastY; lastY = scrollY;
-    if (Math.abs(vel) > 0.5) window.__jellyKick(vel);
-    kick();
-  }, { passive: true });
+  addEventListener('scroll', () => { lastScrollT = performance.now(); kick(); }, { passive: true });
 
   // Tabs switch views. Only Selected is in the main scroll flow;
   // Case Study / Recognition / Education appear only when clicked.
