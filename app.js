@@ -675,7 +675,17 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   const track = document.getElementById('pinTrack');
   const pinCount = document.getElementById('pinCount');
   const pinRuler = document.getElementById('pinRuler');
-  const pinHandle = document.getElementById('pinHandle');
+  const pinStrip = document.getElementById('pinStrip');
+  // Moving ruler: one big tick (64px unit) per work, numbers on the strip.
+  // The strip itself slides left/right with the gallery past the fixed
+  // center marker, like a real scale moving under a pointer.
+  const RULER_UNIT = 64, RULER_N = 21;
+  if (pinStrip) {
+    pinStrip.style.width = ((RULER_N - 1) * RULER_UNIT + 1) + 'px';
+    let nums = '';
+    for (let i = 0; i < RULER_N; i++) nums += `<b style="left:${i * RULER_UNIT}px">${i + 1}</b>`;
+    pinStrip.innerHTML = nums;
+  }
   const tabsNav = [...document.querySelectorAll('.tab[data-target]')];
 
   // Jelly spring: underdamped, overshoots and oscillates like jelly.
@@ -714,7 +724,13 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     document.body.classList.toggle('nav-docked', dock > 0.55);
     if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(1)}px,0,0)`;
     if (pinCount) pinCount.textContent = (Math.round(prog * 20) + 1) + ' / 21';
-    if (pinHandle) pinHandle.style.left = (prog * 100).toFixed(2) + '%';
+    if (pinStrip && pinRuler) {
+      // Strip slides with the images: current work's big tick sits under
+      // the fixed center marker. Same lerped prog as the track = in sync.
+      const cx = pinRuler.clientWidth / 2;
+      pinStrip.style.transform = `translate3d(${(cx - prog * (RULER_N - 1) * RULER_UNIT).toFixed(1)}px,0,0)`;
+      pinRuler.setAttribute('aria-valuenow', String(Math.round(prog * 100)));
+    }
     window.__pinProgress = prog;
   };
   const tick = (now) => {
@@ -771,20 +787,30 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     }
   };
   tabsNav.forEach(b => b.addEventListener('click', () => showView(b.dataset.target, true)));
-  // Ruler scrubber: drag ticks/handle to move the pinned gallery.
+  // Drag the ruler strip itself: pulling it left advances the gallery,
+  // pulling right goes back, 1:1 with the strip movement. No seek jump.
   if (pinRuler) {
-    let dragging = false;
-    const scrub = (e) => {
-      const r = pinRuler.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    let dragging = false, dragX = 0, dragProg = 0;
+    const goProg = (p) => {
+      p = Math.min(1, Math.max(0, p));
       const start = wrap.getBoundingClientRect().top + scrollY - 56;
-      scrollTo({ top: start + ratio * dist, behavior: 'instant' });
+      scrollTo({ top: start + p * dist, behavior: 'instant' });
       kick();
     };
-    pinRuler.addEventListener('pointerdown', (e) => { dragging = true; pinRuler.setPointerCapture(e.pointerId); scrub(e); });
-    pinRuler.addEventListener('pointermove', (e) => { if (dragging) scrub(e); });
+    pinRuler.addEventListener('pointerdown', (e) => {
+      dragging = true; dragX = e.clientX; dragProg = progTarget;
+      pinRuler.setPointerCapture(e.pointerId);
+    });
+    pinRuler.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      goProg(dragProg - (e.clientX - dragX) / ((RULER_N - 1) * RULER_UNIT));
+    });
     pinRuler.addEventListener('pointerup', () => { dragging = false; });
     pinRuler.addEventListener('pointercancel', () => { dragging = false; });
+    pinRuler.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { goProg(progTarget + 1 / 20); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
+    });
   }
   addEventListener('hashchange', () => showView(location.hash.slice(1) || 'selected', false));
   addEventListener('popstate', () => showView(location.hash.slice(1) || 'selected', false));

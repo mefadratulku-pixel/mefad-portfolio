@@ -932,11 +932,34 @@ body:not([data-view="selected"]) .top-links{opacity:0;pointer-events:none;visibi
 body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
 @media(max-width:760px){body:not([data-view="selected"]) .bar{padding-left:calc(var(--pad) + var(--brand-w) + 12px)}}
 
-/* ---- Ruler scrubber under gallery: 4 small ticks, then 1 big ---- */
-.pin-ruler{position:relative;height:38px;margin:22px var(--pad) 0;cursor:ew-resize;touch-action:none;
-  background:
-   repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 1px,transparent 1px 50px) 0 0/100% 18px no-repeat,
-   repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px 10px) 0 0/100% 10px no-repeat;
+/* ---- Moving ruler under gallery: the scale itself slides with the
+   images past a fixed center marker. 4 small ticks, then 1 big tick
+   with its number, one big tick per work. Drag the strip to scrub. ---- */
+.pin-ruler{position:relative;height:44px;margin:22px var(--pad) 0;cursor:grab;touch-action:none;overflow:hidden;
   border-bottom:1px solid rgba(0,0,0,.3)}
-.pin-ruler i{position:absolute;bottom:-7px;width:14px;height:28px;margin-left:-7px;background:#111;border:2px solid var(--lime);box-sizing:border-box;pointer-events:none}
-.pin-ruler output{position:absolute;right:0;top:-4px;font-family:var(--mono,monospace);font-size:13px;color:#111;pointer-events:none;background:#fff;padding-left:8px}
+.pin-ruler::before,.pin-ruler::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:1;pointer-events:none}
+.pin-ruler::before{left:0;background:linear-gradient(90deg,#fff,transparent)}
+.pin-ruler::after{right:0;background:linear-gradient(-90deg,#fff 55%,transparent)}
+.pin-ruler:active{cursor:grabbing}
+.ruler-strip{position:absolute;left:0;top:0;height:100%;will-change:transform;
+  background:
+   repeating-linear-gradient(90deg,rgba(0,0,0,.6) 0 1px,transparent 1px 64px) 0 0/100% 20px no-repeat,
+   repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 1px,transparent 1px 12.8px) 0 0/100% 11px no-repeat}
+.ruler-strip b{position:absolute;top:24px;transform:translateX(-50%);font-family:var(--mono,monospace);font-size:11px;font-weight:400;color:rgba(0,0,0,.55)}
+.ruler-marker{position:absolute;left:50%;top:0;width:3px;height:26px;margin-left:-1.5px;background:#111;box-shadow:0 0 0 2px var(--lime);pointer-events:none;z-index:2}
+.pin-ruler output{position:absolute;right:0;top:-2px;font-family:var(--mono,monospace);font-size:13px;color:#111;pointer-events:none;background:#fff;padding-left:8px;z-index:2}
+
+/* Footer contact always visible and reachable, every view */
+footer{display:flex;border-top:1px solid rgba(0,0,0,.14);min-height:150px}
+.footer-meta{position:relative;z-index:5}
+.footer-meta a{font-size:17px;line-height:1.5}
+.footer-social a{border-bottom:2px solid var(--lime);padding-bottom:1px}
+
+/* Footer black bar: contact links prominent, white + lime on black */
+footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-height:170px;align-items:flex-end}
+.footer-meta a{color:#fff}
+.footer-meta>a{font-size:18px;font-weight:560}
+.footer-social{gap:10px;flex-wrap:wrap;margin-top:8px}
+.footer-social a{color:var(--lime);border:1.5px solid var(--lime);border-radius:999px;padding:7px 16px;font-size:16px;font-weight:560;line-height:1.2;transition:background .18s,color .18s}
+.footer-social a:hover,.footer-social a:focus-visible{background:var(--lime);color:#111}
+@media(max-width:640px){.footer-meta{padding-right:40vw}.footer-social a{padding:7px 13px;font-size:15px}}
