@@ -885,7 +885,7 @@ body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 /* Wringing twist, top stable: origin at the top edge, so skewX moves
    the bottom first and most while the top stays put. The lagging
    translateX/rotateY follower then brings the top after it. Images only. */
-.card .thumb{transform-origin:50% 0}
+.card .thumb{transform-origin:50% 50%}
 .pin-wrap{position:relative;height:var(--pin-h,300vh)}
 .pin-sticky{position:sticky;top:56px;height:calc(100svh - 56px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .pin-track{cursor:grab;touch-action:pan-y;display:flex;gap:clamp(20px,3vw,44px);padding:0 var(--pad);width:max-content;will-change:transform;align-items:flex-start}

@@ -688,32 +688,25 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   }
   const tabsNav = [...document.querySelectorAll('.tab[data-target]')];
 
-  // Jelly spring: underdamped, overshoots and oscillates like jelly.
-  // Applied via CSS vars to card images (.thumb) only. Text/buttons: none.
-  // Wringing lag: jx drives the bottom first (skewX from a top origin,
-  // so the top edge stays put and the bottom shifts most). jt is a slow
-  // spring follower of jx: the whole image, top included, catches up
-  // after, with a slight overshoot lean. Inertia, like a bus: driven by
-  // scroll acceleration, not velocity. Starting shifts the bottom and
-  // the top lags; braking throws the lean the other way.
-  let jx = 0, jv = 0, jt = 0, jtv = 0, raf = 0, lastT = performance.now();
-  let prevY = scrollY, prevVel = 0, lastScrollT = 0;
-  let rotV = 0, prevProg = 0; // velocity round deformation, decays upright
-  const JELLY_GAIN = matchMedia('(max-width:760px)').matches ? 2.2 : 1;
-  const JELLY_MAX = JELLY_GAIN > 1 ? 2.6 : 1.6;
-  // Transform written directly to near thumbs only. Root CSS vars
-  // invalidated style for the whole document every frame: jitter.
+  // Velocity wobble, mechanics from Mefad's MuseMind clone
+  // (StayUpdatedSection): scrollBoost += dy*0.24 clamped +-34,
+  // wheel += deltaY*0.08, boost decays *0.92/frame, dragVel decays
+  // *0.88. Skew = clamp(dragVel*0.45) while dragging, else
+  // clamp(-scrollBoost*0.42), hard cap +-10deg, skewX only, images
+  // only. Clone's -0.32 rest term is its auto-marquee; our gallery
+  // has no marquee, so rest stays upright. No spring, no rotate.
+  let scrollBoost = 0, dragVelClone = 0, skewDeg = 0, lastSkew = 0;
+  let raf = 0, lastT = performance.now(), lastScrollT = 0, lastWindowY = scrollY;
   const thumbs = track ? [...track.querySelectorAll('.thumb')] : [];
   const thumbImgs = thumbs.map(t => t.querySelector('img'));
   let jellyLo = -1, jellyHi = -1, decodedTo = -1;
   const jellyApply = () => {
     const center = Math.round(prog * (RULER_N - 1));
     const lo = Math.max(0, center - 4), hi = Math.min(thumbs.length - 1, center + 4);
-    const t = `translate3d(${(-jt * 3.5).toFixed(2)}px,0,0) perspective(900px) rotateY(${(jt * 0.9).toFixed(3)}deg) skewX(${(-jx * 0.72).toFixed(3)}deg) skewY(${(jx * 0.05 + rotV * 0.35).toFixed(3)}deg) rotate(${(jt * 0.02 + rotV).toFixed(3)}deg) scale(${(1 - Math.abs(jx) * 0.006).toFixed(4)},${(1 + Math.abs(jx) * 0.004).toFixed(4)})`;
+    const t = skewDeg ? `skewX(${skewDeg.toFixed(3)}deg)` : '';
     for (let i = lo; i <= hi; i++) thumbs[i].style.transform = t;
     if (jellyLo >= 0) for (let i = jellyLo; i <= jellyHi; i++) if (i < lo || i > hi) thumbs[i].style.transform = '';
     jellyLo = lo; jellyHi = hi;
-    // Decode ahead so lazy image decode never lands mid-gesture.
     if (center + 6 > decodedTo) {
       decodedTo = center + 6;
       for (let i = Math.max(0, center - 1); i <= Math.min(thumbImgs.length - 1, decodedTo); i++) {
@@ -722,8 +715,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       }
     }
   };
-  window.__jellyKick = (accel) => { if (!REDUCED_MOTION) jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)); kick(); };
-
+  window.__dragVel = (px) => { dragVelClone = px; };
   // Dock + pin state, all lerped in one rAF loop, one clock.
   // Geometry cached in measure(); the loop does zero layout reads.
   let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
@@ -786,29 +778,21 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     // Butter lag 0.11 like the reference; tighter under the finger
     // so drag never rubber-bands behind the touch point.
     prog += (progTarget - prog) * (1 - Math.pow(1 - (dragging ? 0.34 : 0.11), f));
-    // Round deformation from track velocity, only while moving,
-    // decaying to upright at rest. Peak only on a fast move.
-    const pVel = (prog - prevProg) / f; prevProg = prog;
-    const rotTarget = Math.max(-1.3, Math.min(1.3, pVel * 260));
-    rotV += (rotTarget - rotV) * (1 - Math.pow(1 - 0.18, f));
-    if (Math.abs(rotV) < 0.002 && Math.abs(rotTarget) < 0.002) rotV = 0;
     if (!REDUCED_MOTION) {
-      const vel = (scrollY - prevY) / f; prevY = scrollY;
-      const accel = vel - prevVel; prevVel = vel;
-      jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)) + vel * 0.00015 * JELLY_GAIN * f;
-      jv += (-jx * 0.045) * f;
-      jv *= Math.pow(0.88, f);
-      jx += jv * f;
-      jx = Math.max(-JELLY_MAX, Math.min(JELLY_MAX, jx));
-      jtv = (jtv + (jx - jt) * 0.02 * f) * Math.pow(0.80, f);
-      jt += jtv * f;
-      jt = Math.max(-1.8, Math.min(1.8, jt));
-      jellyApply();
-    } else { prevY = scrollY; }
+      const dy = scrollY - lastWindowY; lastWindowY = scrollY;
+      if (!dragging && dy) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + dy * 0.24));
+      if (dragging) scrollBoost *= Math.pow(0.85, f);
+      else { scrollBoost *= Math.pow(0.92, f); dragVelClone *= Math.pow(0.88, f); }
+      const combinedVel = dragging ? dragVelClone * 0.45 : -scrollBoost * 0.42;
+      const clamped = Math.max(-10, Math.min(10, combinedVel));
+      skewDeg = Math.abs(clamped) < 0.05 ? 0 : clamped;
+      if (skewDeg !== lastSkew) { lastSkew = skewDeg; jellyApply(); }
+      window.__skewDeg = skewDeg;
+    } else { lastWindowY = scrollY; }
     apply();
-    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01 || Math.abs(jt) > 0.01 || Math.abs(jtv) > 0.005 || Math.abs(rotV) > 0.01 || (now - lastScrollT < 220);
+    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(scrollBoost) > 0.05 || Math.abs(dragVelClone) > 0.05 || skewDeg !== 0 || (now - lastScrollT < 220);
     if (busy) raf = requestAnimationFrame(tick);
-    else { dock = dockTarget; prog = progTarget; prevProg = prog; jx = 0; jv = 0; jt = 0; jtv = 0; rotV = 0; prevVel = 0; jellyApply(); apply(); raf = 0; }
+    else { dock = dockTarget; prog = progTarget; scrollBoost = 0; dragVelClone = 0; skewDeg = 0; lastSkew = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
@@ -817,6 +801,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   addEventListener('resize', () => { measure(); kick(); }, { passive: true });
   addEventListener('load', () => { measure(); kick(); });
   addEventListener('scroll', () => { lastScrollT = performance.now(); kick(); }, { passive: true });
+  addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 0) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + e.deltaY * 0.08)); kick(); }, { passive: true });
 
   // Tabs switch views. Only Selected is in the main scroll flow;
   // Case Study / Recognition / Education appear only when clicked.
@@ -898,9 +883,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       const now = performance.now();
       if (now > gLastT) {
         gVel = (e.clientX - gLastX) / (now - gLastT);
-        // Drag acceleration feeds the same inertia wobble as scroll.
-        if (window.__jellyKick) window.__jellyKick(-(gVel - gPrevVel) * 16.7);
-        gPrevVel = gVel;
+        dragVelClone = e.clientX - gLastX; // clone: px per pointer event
       }
       gLastX = e.clientX; gLastT = now;
       scrollTo({ top: gResist(gScroll - dx * 2.2), behavior: 'instant' });
