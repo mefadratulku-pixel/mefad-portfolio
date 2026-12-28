@@ -321,6 +321,7 @@ const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(e
 function armReveal() {
   let idx = 0;
   document.querySelectorAll('.card:not([hidden]), .awards:not([hidden])').forEach(el => {
+    if (el.closest('.pin-track')) return; // gallery has its own rising reveal
     if (el.classList.contains('in')) return;
     const r = el.getBoundingClientRect();
     const delay = Math.min(idx * 40, 200);
@@ -662,10 +663,10 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
 
-// ---- Flow: dock tabs, unpinned horizontal gallery strip ----
-// Vertical scroll docks tabs and moves the page past the gallery in
-// one screen (skip). Horizontal swipe/drag/ruler on the strip itself
-// traverses the 21 works. No pin, no scroll trap.
+// ---- Flow: dock tabs, gallery capture zone ----
+// Wheel/touch starting on the gallery (images + ruler) drives the
+// 21 works horizontally. Scrolling outside it moves the page past
+// naturally. No pin, no Skip button, no scroll trap at the ends.
 (() => {
   const root = document.documentElement;
   const barEl = document.querySelector('.bar');
@@ -718,7 +719,16 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.__dragVel = (px) => { dragVelClone = px; };
   // Dock + pin state, all lerped in one rAF loop, one clock.
   // Geometry cached in measure(); the loop does zero layout reads.
-  let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
+  let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0, wheelTarget = null, wheelX = null;
+  // Auto motion: slow soothing drift, ping-pong at the ends, pauses
+  // for hover/touch/drag/wheel and resumes after idle.
+  let autoDir = 1, autoSpeed = 0, autoX = null, hoverGallery = false, galleryVisible = true;
+  let autoResumeAt = performance.now() + 700, autoTimer = 0;
+  const noteInteract = (delay) => { autoX = null;
+    autoResumeAt = Math.max(autoResumeAt, performance.now() + (delay || 2500));
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => kick(), (delay || 2500) + 40);
+  };
   let barDocTop = 0, wrapDocTop = 0, rulerW = 0, lastCount = -1, lastAria = -1;
   const topEl = document.querySelector('.top');
   const rulerNums = pinStrip ? [...pinStrip.querySelectorAll('b')] : [];
@@ -779,6 +789,34 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   const tick = (now) => {
     const dt = Math.min(50, Math.max(1, now - lastT)); lastT = now;
     const f = dt / 16.667; // delta-time: frame-rate independent lerp
+    const canAuto = !REDUCED_MOTION && track && dist > 0 && galleryVisible && !hoverGallery &&
+      !window.__galleryDragging && wheelTarget === null && now >= autoResumeAt &&
+      document.body.dataset.view === 'selected' && !document.hidden;
+    if (canAuto) {
+      const baseSpeed = innerWidth <= 760 ? 0.4 : 0.65; // px/frame, phone slower
+      const toEnd = autoDir > 0 ? dist - track.scrollLeft : track.scrollLeft;
+      const ease = Math.max(0.18, Math.min(1, toEnd / 140)); // gentle approach
+      autoSpeed += (baseSpeed * ease - autoSpeed) * (1 - Math.pow(1 - 0.04, f));
+      // Fractional accumulator: 0.4px/frame on phone would round
+      // away if written straight to scrollLeft each frame.
+      if (autoX === null || Math.abs(autoX - track.scrollLeft) > 2) autoX = track.scrollLeft;
+      autoX += autoDir * autoSpeed * f;
+      if (autoX >= dist) { autoX = dist; autoDir = -1; autoSpeed = 0; }
+      else if (autoX <= 0) { autoX = 0; autoDir = 1; autoSpeed = 0; }
+      track.scrollLeft = autoX;
+      window.__autoDir = autoDir; window.__autoSpeed = autoSpeed;
+    } else if (autoSpeed) {
+      autoSpeed *= Math.pow(0.9, f);
+      if (autoSpeed < 0.01) autoSpeed = 0;
+      window.__autoSpeed = autoSpeed;
+    }
+    if (track && wheelTarget !== null) {
+      // Fractional accumulator, same rounding trap as auto drift.
+      if (wheelX === null || Math.abs(wheelX - track.scrollLeft) > 2) wheelX = track.scrollLeft;
+      const gap = wheelTarget - wheelX;
+      if (Math.abs(gap) < 0.5) { track.scrollLeft = wheelTarget; wheelTarget = null; wheelX = null; }
+      else { wheelX += gap * (1 - Math.pow(1 - 0.11, f)); track.scrollLeft = wheelX; } // butter glide
+    }
     targets();
     const dragging = !!window.__galleryDragging;
     dock += (dockTarget - dock) * (1 - Math.pow(1 - 0.16, f));
@@ -806,18 +844,19 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       window.__skewDeg = skewDeg;
     } else { lastWindowY = scrollY; }
     apply();
-    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(scrollBoost) > 0.05 || Math.abs(dragVelClone) > 0.05 || Math.abs(stripVel) > 0.05 || skewDeg !== 0 || (now - lastScrollT < 220);
+    const busy = canAuto || autoSpeed > 0 || wheelTarget !== null || Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(scrollBoost) > 0.05 || Math.abs(dragVelClone) > 0.05 || Math.abs(stripVel) > 0.05 || skewDeg !== 0 || (now - lastScrollT < 220);
     if (busy) raf = requestAnimationFrame(tick);
-    else { dock = dockTarget; prog = progTarget; scrollBoost = 0; dragVelClone = 0; stripVel = 0; skewDeg = 0; lastSkew = 0; jellyApply(); apply(); raf = 0; }
+    else { dock = dockTarget; prog = progTarget; wheelTarget = null; scrollBoost = 0; dragVelClone = 0; stripVel = 0; skewDeg = 0; lastSkew = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
   measure(); targets(); dock = dockTarget; prog = progTarget; apply();
+  autoTimer = setTimeout(() => kick(), 760); // start auto drift after load
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); kick(); });
   addEventListener('resize', () => { measure(); kick(); }, { passive: true });
   addEventListener('load', () => { measure(); kick(); });
-  addEventListener('scroll', () => { lastScrollT = performance.now(); kick(); }, { passive: true });
-  addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 0) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + e.deltaY * 0.08)); kick(); }, { passive: true });
+  addEventListener('scroll', (e) => { if (e.target !== document) return; lastScrollT = performance.now(); if (autoResumeAt < lastScrollT + 900) noteInteract(900); kick(); }, { passive: true }); // page scroll only, not the track's own
+  addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 0) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + e.deltaY * 0.08)); noteInteract(2200); kick(); }, { passive: true });
 
   // Tabs switch views. Only Selected is in the main scroll flow;
   // Case Study / Recognition / Education / Contact appear only when clicked.
@@ -846,12 +885,13 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   if (pinRuler) {
     let dragging = false, dragX = 0, dragProg = 0, dragLastX = 0, dragLastT = 0;
     const goProg = (p) => {
+      wheelTarget = null;
       p = Math.min(1, Math.max(0, p));
       if (track) track.scrollLeft = p * dist;
       kick();
     };
     pinRuler.addEventListener('pointerdown', (e) => {
-      dragging = true; window.__galleryDragging = true; dragX = dragLastX = e.clientX; dragProg = progTarget;
+      dragging = true; window.__galleryDragging = true; noteInteract(2500); dragX = dragLastX = e.clientX; dragProg = progTarget;
       dragVelClone = 0; dragLastT = performance.now();
       pinRuler.setPointerCapture(e.pointerId);
     });
@@ -865,7 +905,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     });
     const rulerEnd = () => {
       if (!dragging) return;
-      dragging = false; window.__galleryDragging = false;
+      dragging = false; window.__galleryDragging = false; noteInteract(2500);
       // Decay tail: hand the drag velocity to scrollBoost at the
       // same skew (dragVel*0.45 = -scrollBoost*0.42) so the bend
       // eases back to upright instead of snapping straight. A
@@ -881,43 +921,104 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
     });
   }
-  // Strip traversal: touch uses native horizontal scrolling (with
-  // native momentum) while vertical touch scrolls the page past.
-  // Mouse gets drag-to-scroll. Both feed the clone skew via strip
-  // movement in tick(); mouse drag also sets dragVelClone directly.
+  // Gallery capture zone: wheel over the images/ruler traverses
+  // horizontally; wheel anywhere else is untouched page scroll.
+  // At either end the wheel is released back to the page.
+  const galleryWheel = (e) => {
+    if (!track || dist <= 0) return;
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    const delta = (e.deltaY + e.deltaX) * unit;
+    if (!delta) return;
+    const base = wheelTarget === null ? track.scrollLeft : wheelTarget;
+    if ((base <= 0 && delta < 0) || (base >= dist && delta > 0)) return; // release to page
+    e.preventDefault(); noteInteract(2500);
+    scrollBoost = Math.max(-34, Math.min(34, scrollBoost + delta * 0.08));
+    if (REDUCED_MOTION) { track.scrollLeft = Math.max(0, Math.min(dist, base + delta * 2)); wheelTarget = null; }
+    else wheelTarget = Math.max(0, Math.min(dist, base + delta * 2));
+    kick();
+  };
+  if (track) track.addEventListener('wheel', galleryWheel, { passive: false });
+  if (pinRuler) pinRuler.addEventListener('wheel', galleryWheel, { passive: false });
+
+  // Touch/pen/mouse starting on the images drives the gallery:
+  // horizontal drag 1:1, vertical swipe mapped to horizontal at
+  // 2.2x. Touch starting outside never reaches this handler, so the
+  // page scrolls past. At an end, vertical excess scrolls the page.
   if (track) {
-    track.addEventListener('scroll', () => { lastScrollT = performance.now(); kick(); }, { passive: true });
-    let mOn = false, mX = 0, mScroll = 0, mLastX = 0, mLastT = 0;
+    track.addEventListener('scroll', (e) => { if (e.target !== document) return; lastScrollT = performance.now(); if (autoResumeAt < lastScrollT + 900) noteInteract(900); kick(); }, { passive: true }); // page scroll only, not the track's own
+    let pOn = false, pId = null, pType = '', startX = 0, startY = 0, lastX = 0, lastY = 0, lastT2 = 0, axis = null, vel = 0;
     track.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      mOn = true; mX = mLastX = e.clientX; mScroll = track.scrollLeft;
-      dragVelClone = 0; mLastT = performance.now();
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pOn = true; pId = e.pointerId; pType = e.pointerType;
+      startX = lastX = e.clientX; startY = lastY = e.clientY; lastT2 = performance.now();
+      axis = null; vel = 0; wheelTarget = null; dragVelClone = 0; noteInteract(2500);
       window.__galleryDragging = true;
       try { track.setPointerCapture(e.pointerId); } catch (_) {}
     });
     track.addEventListener('pointermove', (e) => {
-      if (!mOn) return;
-      dragVelClone = e.clientX - mLastX;
-      mLastX = e.clientX; mLastT = performance.now();
-      track.scrollLeft = mScroll - (e.clientX - mX);
+      if (!pOn || e.pointerId !== pId) return;
+      const totalX = e.clientX - startX, totalY = e.clientY - startY;
+      if (!axis) {
+        if (Math.hypot(totalX, totalY) < 8) return;
+        axis = Math.abs(totalX) >= Math.abs(totalY) ? 'x' : 'y';
+        lastX = startX; lastY = startY; // apply the locked-in travel once
+      }
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      const now = performance.now(), dt = Math.max(1, now - lastT2); lastT2 = now;
+      const deltaScroll = axis === 'x' ? -dx : -dy * 2.2;
+      dragVelClone = axis === 'x' ? dx : dy * 2.2;
+      vel = vel * 0.7 + (deltaScroll / dt) * 0.3;
+      const desired = track.scrollLeft + deltaScroll;
+      const clamped = Math.max(0, Math.min(dist, desired));
+      track.scrollLeft = clamped;
+      if (axis === 'y' && clamped !== desired) scrollBy(0, (desired - clamped) / 2.2); // end reached: page takes over
       kick();
     });
-    const mEnd = () => {
-      if (!mOn) return; mOn = false;
-      window.__galleryDragging = false;
-      const vel = performance.now() - mLastT > 90 ? 0 : dragVelClone;
-      scrollBoost = Math.max(-34, Math.min(34, -vel * 0.45 / 0.42));
+    const pEnd = (e, glide) => {
+      if (!pOn || e.pointerId !== pId) return;
+      pOn = false; window.__galleryDragging = false; noteInteract(2500);
+      const fresh = performance.now() - lastT2 <= 90;
+      if (glide && pType !== 'mouse' && fresh && Math.abs(vel) > 0.05 && !REDUCED_MOTION) {
+        wheelTarget = Math.max(0, Math.min(dist, track.scrollLeft + vel * 170)); // momentum glide
+      } else {
+        const v = fresh ? dragVelClone : 0;
+        scrollBoost = Math.max(-34, Math.min(34, -v * 0.45 / 0.42));
+      }
       kick();
     };
-    track.addEventListener('pointerup', mEnd);
-    track.addEventListener('pointercancel', mEnd);
+    track.addEventListener('pointerup', (e) => pEnd(e, true));
+    track.addEventListener('pointercancel', (e) => pEnd(e, false));
   }
-  // Skip gallery: one tap past the strip to the footer.
-  const skipBtn = document.getElementById('gallerySkip');
-  if (skipBtn) skipBtn.addEventListener('click', () => {
-    const footer = document.querySelector('footer');
-    if (footer) scrollTo({ top: footer.getBoundingClientRect().top + scrollY - 56, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
-  });
+
+  // Hover pauses auto motion; leaving resumes after a short idle.
+  const hoverOn = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; hoverGallery = true; kick(); };
+  const hoverOff = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; hoverGallery = false; noteInteract(1200); kick(); };
+  // Fine-pointer only: touch generates synthetic mouse enter that
+  // would otherwise stick hover on and block auto resume on phones.
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    if (track) { track.addEventListener('pointerenter', hoverOn); track.addEventListener('pointerleave', hoverOff); }
+    if (pinRuler) { pinRuler.addEventListener('pointerenter', hoverOn); pinRuler.addEventListener('pointerleave', hoverOff); }
+  }
+  if (wrap && 'IntersectionObserver' in window) {
+    new IntersectionObserver(es => es.forEach(en => { galleryVisible = en.isIntersecting; if (galleryVisible) kick(); }), { threshold: 0.05 }).observe(wrap);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+
+  // Rising reveal: each work rises from below as it enters, whether
+  // the page scroll brings the gallery up or traversal brings the
+  // work in from the side. Once only, never replays.
+  if (track) {
+    const cards = [...track.querySelectorAll('.card')];
+    cards.forEach((c, i) => c.style.setProperty('--stagger', Math.min((i % 4) * 40, 120) + 'ms'));
+    if (REDUCED_MOTION || !('IntersectionObserver' in window)) cards.forEach(c => c.classList.add('in'));
+    else {
+      const io = new IntersectionObserver(es => es.forEach(en => {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      }), { threshold: 0.04 });
+      cards.forEach(c => io.observe(c));
+    }
+  }
   addEventListener('hashchange', () => showView(location.hash.slice(1) || 'selected', false));
   addEventListener('popstate', () => showView(location.hash.slice(1) || 'selected', false));
   document.body.dataset.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'selected';

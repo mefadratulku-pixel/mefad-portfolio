@@ -1073,24 +1073,22 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
   .cv-row{margin-top:22px}
 }
 
-/* ---- Gallery skip: unpinned native horizontal strip ----
-   Vertical scroll anywhere (including over the images) moves the
-   page past the gallery in one screen. Horizontal swipe / drag /
-   trackpad on the strip itself traverses the 21 works. No pin,
-   no scroll trap. Ruler stays fixed under the strip. */
+/* ---- Gallery capture zone: images + ruler only ----
+   Wheel or touch starting on the gallery drives it horizontally.
+   Scrolling anywhere outside moves the page past it naturally.
+   No pin and no Skip button. */
 .pin-wrap{height:auto;padding:8px 0 30px}
 .pin-sticky{position:static;height:auto;overflow:visible;display:block}
-.pin-track{width:auto;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;
+.pin-track{width:auto;overflow-x:auto;overflow-y:hidden;touch-action:none;
   scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
-  will-change:auto;padding-top:14px;padding-bottom:6px}
+  will-change:auto;padding-top:14px;padding-bottom:6px;overflow-anchor:none}
 .pin-track::-webkit-scrollbar{display:none}
-.pin-track .card,.pin-track img{touch-action:pan-x pan-y}
-.gallery-skip-row{display:flex;justify-content:flex-end;padding:14px var(--pad) 0}
-.gallery-skip{background:#111;color:#fff;border:0;border-radius:0;cursor:pointer;
-  font:560 14px var(--font);padding:11px 18px}
-.gallery-skip span{color:var(--lime)}
-.gallery-skip:hover,.gallery-skip:focus-visible{background:var(--lime);color:#111}
-.gallery-skip:hover span,.gallery-skip:focus-visible span{color:#111}
+.pin-track .card,.pin-track img{touch-action:none}
+/* Rising reveal as each work enters, from below. Card transform is
+   separate from the thumb skew, so wobble stays images-only. */
+.pin-track .card{opacity:0;transform:translateY(18px)}
+.pin-track .card.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.pin-track .card{opacity:1;transform:none;transition:none}}
 /* Cards baseline-align by content, not a fixed-height box: landscape
    works no longer sit under a tall blank stretch. Image bottoms and
    titles share one line; aspect attrs reserve space before load. */
@@ -1099,6 +1097,6 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
 .pin-track .thumb img{display:block;height:auto;width:100%;max-height:none;max-width:none}
 @media(max-width:760px){.pin-track .thumb img{max-height:58vh}}
 /* Room for the footer portrait overlap so it lands in blank space,
-   never over the ruler or Skip button. */
+   never over the ruler. */
 .pin-wrap{padding-bottom:170px}
 @media(max-width:760px){.pin-wrap{padding-bottom:96px}}
