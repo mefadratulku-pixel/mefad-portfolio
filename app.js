@@ -653,3 +653,45 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.addEventListener('mousedown', () => fc.classList.add('down'), { passive: true });
   window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
+
+// ---- Velocity wobble: scroll speed leans elements, spring returns to rest ----
+(() => {
+  if (REDUCED_MOTION) return;
+  const root = document.documentElement;
+  const MAX_SKEW = 3.5;      // degrees, hard cap
+  const GAIN = 0.055;        // deg per px/frame of scroll velocity
+  const LERP = 0.14;         // spring smoothing toward target
+  const DECAY = 0.88;        // target velocity decay per frame
+  let lastY = window.scrollY;
+  let target = 0;            // target skew, degrees
+  let current = 0;           // displayed skew, degrees
+  let raf = 0;
+  let lastT = performance.now();
+
+  const apply = () => {
+    root.style.setProperty('--wob-skew', current.toFixed(3) + 'deg');
+    root.style.setProperty('--wob-y', (-current * 1.1).toFixed(2) + 'px');
+    root.style.setProperty('--wob-scale', (1 - Math.abs(current) * 0.0035).toFixed(4));
+  };
+
+  const tick = (now) => {
+    const dt = Math.min(50, Math.max(1, now - lastT));
+    lastT = now;
+    const frames = dt / 16.667;
+    target *= Math.pow(DECAY, frames);
+    current += (target - current) * (1 - Math.pow(1 - LERP, frames));
+    if (Math.abs(target) < 0.01 && Math.abs(current) < 0.01) {
+      current = 0; target = 0; apply(); raf = 0; return; // idle: loop pauses
+    }
+    apply();
+    raf = requestAnimationFrame(tick);
+  };
+
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const vel = y - lastY;               // px since last scroll event
+    lastY = y;
+    target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
+    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+  }, { passive: true });
+})();
