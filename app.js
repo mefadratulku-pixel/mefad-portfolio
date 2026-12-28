@@ -804,8 +804,8 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 0) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + e.deltaY * 0.08)); kick(); }, { passive: true });
 
   // Tabs switch views. Only Selected is in the main scroll flow;
-  // Case Study / Recognition / Education appear only when clicked.
-  const VIEWS = ['selected','case','recognition','education'];
+  // Case Study / Recognition / Education / Contact appear only when clicked.
+  const VIEWS = ['selected','case','recognition','education','contact'];
   const paint = (name) => tabsNav.forEach(b => {
     const on = b.dataset.target === name;
     b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
@@ -828,7 +828,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // Drag the ruler strip itself: pulling it left advances the gallery,
   // pulling right goes back, 1:1 with the strip movement. No seek jump.
   if (pinRuler) {
-    let dragging = false, dragX = 0, dragProg = 0;
+    let dragging = false, dragX = 0, dragProg = 0, dragLastX = 0, dragLastT = 0;
     const goProg = (p) => {
       p = Math.min(1, Math.max(0, p));
       const start = wrapDocTop - 56;
@@ -836,15 +836,31 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       kick();
     };
     pinRuler.addEventListener('pointerdown', (e) => {
-      dragging = true; window.__galleryDragging = true; dragX = e.clientX; dragProg = progTarget;
+      dragging = true; window.__galleryDragging = true; dragX = dragLastX = e.clientX; dragProg = progTarget;
+      dragVelClone = 0; dragLastT = performance.now();
       pinRuler.setPointerCapture(e.pointerId);
     });
     pinRuler.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      // Same wobble feed as image drag: px per pointer event, so
+      // scrubbing the scale bends the images while it moves.
+      dragVelClone = e.clientX - dragLastX;
+      dragLastX = e.clientX; dragLastT = performance.now();
       goProg(dragProg - (e.clientX - dragX) / ((RULER_N - 1) * RULER_UNIT));
     });
-    pinRuler.addEventListener('pointerup', () => { dragging = false; window.__galleryDragging = false; });
-    pinRuler.addEventListener('pointercancel', () => { dragging = false; window.__galleryDragging = false; });
+    const rulerEnd = () => {
+      if (!dragging) return;
+      dragging = false; window.__galleryDragging = false;
+      // Decay tail: hand the drag velocity to scrollBoost at the
+      // same skew (dragVel*0.45 = -scrollBoost*0.42) so the bend
+      // eases back to upright instead of snapping straight. A
+      // held-still release has no velocity left to hand over.
+      const vel = performance.now() - dragLastT > 90 ? 0 : dragVelClone;
+      scrollBoost = Math.max(-34, Math.min(34, -vel * 0.45 / 0.42));
+      kick();
+    };
+    pinRuler.addEventListener('pointerup', rulerEnd);
+    pinRuler.addEventListener('pointercancel', rulerEnd);
     pinRuler.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { goProg(progTarget + 1 / 20); e.preventDefault(); }
       if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
