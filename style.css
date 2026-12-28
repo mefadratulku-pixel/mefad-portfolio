@@ -288,7 +288,6 @@ body[data-layout="single"] .ico-single{background:#333}
 .card{
   margin:0;width:100%;opacity:0;transform:translateY(14px);
   transition:opacity .72s var(--ease) var(--stagger,0ms),transform .72s var(--ease) var(--stagger,0ms);
-  will-change:opacity,transform;
 }
 .card.in{opacity:1;transform:none}
 .card[hidden],.awards[hidden]{display:none}
@@ -300,7 +299,6 @@ body[data-layout="single"] .ico-single{background:#333}
   width:100%;height:auto;display:block;
   transform:translateZ(0) scale(1);
   transition:transform .85s var(--ease);
-  will-change:transform;
 }
 .meta{
   display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -825,15 +823,16 @@ body{padding-top:56px}
 :root{--dock:0;--brand-w:172px}
 .bar{
   top:0;z-index:70;height:56px;padding-top:0;padding-bottom:0;
-  padding-left:calc(var(--pad) + var(--dock) * (var(--brand-w) + 20px));
+  padding-left:var(--pad);
   background:rgba(255,255,255,calc(.88 * (1 - var(--dock))));
   -webkit-backdrop-filter:none;backdrop-filter:none;
   border-bottom-color:transparent;
   pointer-events:none;
-  will-change:padding-left;
 }
 .bar .tabs,.bar .tools{pointer-events:auto}
-.bar .tabs{gap:calc(clamp(22px,4vw,44px) - var(--dock) * 16px)}
+/* Dock by transform only: animating padding-left/gap forced layout
+   of the tab row every frame, the main phone jitter source. */
+.bar .tabs{flex:1 1 auto;min-width:0;transform:translate3d(calc(var(--dock) * (var(--brand-w) + 20px)),0,0);clip-path:inset(0 calc(var(--dock) * (var(--brand-w) + 20px)) 0 0);will-change:transform}
 .bar.is-stuck{border-bottom-color:transparent}
 .top-links{
   opacity:calc(1 - var(--dock));
@@ -842,8 +841,7 @@ body{padding-top:56px}
 body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 .grid{scroll-margin-top:64px}
 @media(max-width:640px){
-  .bar{padding-left:calc(var(--pad) + var(--dock) * (var(--brand-w) + 12px))}
-  .bar .tabs{gap:calc(24px - var(--dock) * 10px)}
+  .bar .tabs{transform:translate3d(calc(var(--dock) * (var(--brand-w) + 12px)),0,0);clip-path:inset(0 max(0px,calc(var(--dock) * (var(--brand-w) + 12px) - 20px)) 0 0)}
   .tab{font-size:12.5px}
 }
 @media (prefers-reduced-motion: reduce){
@@ -887,7 +885,7 @@ body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 /* Wringing twist, top stable: origin at the top edge, so skewX moves
    the bottom first and most while the top stays put. The lagging
    translateX/rotateY follower then brings the top after it. Images only. */
-.card .thumb{transform:translate3d(var(--jelly-tx),0,0) perspective(900px) rotateY(var(--jelly-ry)) skewX(var(--jelly-x)) skewY(var(--jelly-y)) rotate(var(--jelly-r)) scale(var(--jelly-sx),var(--jelly-sy));transform-origin:50% 0;will-change:transform}
+.card .thumb{transform-origin:50% 0}
 .pin-wrap{position:relative;height:var(--pin-h,300vh)}
 .pin-sticky{position:sticky;top:56px;height:calc(100svh - 56px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .pin-track{cursor:grab;touch-action:pan-y;display:flex;gap:clamp(20px,3vw,44px);padding:0 var(--pad);width:max-content;will-change:transform;align-items:flex-start}
@@ -931,10 +929,11 @@ body[data-view="case"] #recognition,body[data-view="case"] #education,
 body[data-view="recognition"] #case,body[data-view="recognition"] #education,
 body[data-view="education"] #case,body[data-view="education"] #recognition{display:none}
 body:not([data-view="selected"]) .bar{padding-left:calc(var(--pad) + var(--brand-w) + 20px);background:transparent;margin-top:-56px}
+body:not([data-view="selected"]) .bar .tabs{transform:none;clip-path:none}
 body:not([data-view="selected"]) .top-links{opacity:0;pointer-events:none;visibility:hidden}
 body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
 @media(max-width:760px){body:not([data-view="selected"]) .bar{padding-left:calc(var(--pad) + var(--brand-w) + 12px)}}
-@media(max-width:760px){.bar{padding-right:calc(var(--pad) + 116px)}.bar .tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
+@media(max-width:760px){.top{background:rgba(255,255,255,.97);-webkit-backdrop-filter:none;backdrop-filter:none}.bar{padding-right:calc(var(--pad) + 124px)}.bar .tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
 
 /* ---- Moving ruler under gallery: the scale itself slides with the
    images past a fixed center marker. 4 small ticks, then 1 big tick
@@ -948,9 +947,9 @@ body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
 .ruler-strip{position:absolute;left:0;top:0;height:100%;will-change:transform;
   background:
    repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 1px,transparent 1px 12.8px) 0 0/100% 11px no-repeat}
-.ruler-strip b{position:absolute;top:calc(38px - 12px * var(--mag,1));transform:translateX(-50%);font-family:var(--mono,monospace);font-size:calc(11px * var(--mag,1));line-height:1;font-weight:400;color:rgba(0,0,0,.45)}
-.ruler-strip b::before{content:"";position:absolute;left:50%;bottom:calc(100% + 5px);width:calc(1.5px * var(--mag,1));height:calc(15px * var(--mag,1));margin-left:calc(-.75px * var(--mag,1));background:rgba(0,0,0,.65)}
-.ruler-strip b.on{font-weight:700;color:#111}
+.ruler-strip b{position:absolute;top:27px;left:0;transform:translateX(-50%);transform-origin:50% 100%;font-family:var(--mono,monospace);font-size:11px;line-height:1;font-weight:400;color:#111;opacity:.45}
+.ruler-strip b::before{content:"";position:absolute;left:50%;bottom:calc(100% + 5px);width:1.5px;height:15px;margin-left:-.75px;background:rgba(0,0,0,.65)}
+.ruler-strip b.on{font-weight:700}
 .ruler-marker{display:none}
 .pin-ruler output{position:absolute;right:0;top:-2px;font-family:var(--mono,monospace);font-size:13px;color:#111;pointer-events:none;background:#fff;padding-left:8px;z-index:2}
 
@@ -983,11 +982,21 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
      Index/Close in place, coordinates never move. Black is #111,
      exactly the Download CV black. */
   #menuBtn{position:relative;z-index:95;display:inline-flex;align-items:center;justify-content:space-between;
-    flex:0 0 96px;width:96px;height:42px;background:#111;color:var(--lime);
-    border:0;border-radius:0;padding:0 14px;font:560 14px var(--font);cursor:pointer}
+    flex:0 0 104px;width:104px;height:42px;background:#111;color:#fff;
+    border:0;border-radius:0;padding:0 6px 0 14px;font:560 14px var(--font);cursor:pointer;
+    transition:background .3s var(--ease),color .3s var(--ease)}
   #menuBtn .menu-label{line-height:1;text-align:left}
-  #menuBtn .menu-icon{font-size:17px;line-height:1;transition:transform .35s var(--ease)}
-  body.menu-open #menuBtn .menu-icon{transform:rotate(45deg)}
+  #menuBtn .menu-chip{position:relative;flex:0 0 30px;width:30px;height:30px;background:var(--lime);border-radius:0;
+    transition:background .3s var(--ease)}
+  #menuBtn .menu-chip i{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#111;border-radius:0;
+    transition:transform .35s var(--ease),width .35s var(--ease),height .35s var(--ease),background .3s var(--ease)}
+  #menuBtn .menu-chip i:first-child{transform:translate(calc(-50% - 5px),-50%)}
+  #menuBtn .menu-chip i:last-child{transform:translate(calc(-50% + 5px),-50%)}
+  body.menu-open #menuBtn{background:var(--lime);color:#111}
+  body.menu-open #menuBtn .menu-chip{background:#111}
+  body.menu-open #menuBtn .menu-chip i{width:16px;height:2.5px;background:var(--lime)}
+  body.menu-open #menuBtn .menu-chip i:first-child{transform:translate(-50%,-50%) rotate(45deg)}
+  body.menu-open #menuBtn .menu-chip i:last-child{transform:translate(-50%,-50%) rotate(-45deg)}
   .mega{display:flex;flex-direction:column;position:fixed;inset:0;z-index:90;background:#111;color:#fff;
     padding:max(14px,env(safe-area-inset-top)) var(--pad) max(24px,env(safe-area-inset-bottom));
     clip-path:inset(0 0 100% 0);visibility:hidden;transition:clip-path .55s cubic-bezier(.76,0,.24,1),visibility 0s .55s}
@@ -996,7 +1005,7 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
   body.menu-open{overflow:hidden}
   body.menu-open .top{z-index:95;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
   body.menu-open .brand,body.menu-open .top-links{visibility:hidden}
-  .mega-head{display:flex;justify-content:space-between;align-items:center;height:42px;padding-right:108px;font-size:14px;font-weight:520}
+  .mega-head{display:flex;justify-content:space-between;align-items:center;height:42px;padding-right:116px;font-size:14px;font-weight:520}
   .mega-links{display:flex;flex-direction:column;justify-content:center;flex:1;gap:2px}
   .mega-links button,.mega-links a{display:flex;align-items:baseline;gap:16px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.14);
     color:#fff;text-align:left;text-decoration:none;cursor:pointer;padding:14px 2px;

@@ -307,12 +307,6 @@ window.addEventListener('resize', () => {
   }, 150);
 }, { passive: true });
 
-// Subtle bottom hairline on sticky bar once scrolled past hero.
-if (bar) {
-  const onScroll = () => bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= 1);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-}
 
 // Reveal cards on scroll.
 const revealIO = ('IntersectionObserver' in window) ? new IntersectionObserver(es => {
@@ -363,8 +357,12 @@ if (sysBio && sysMarks.length) {
   if (REDUCED_MOTION) {
     sysMarks.forEach(m => m.classList.add('lit'));
   } else {
+    let bioTop = 0;
+    const measureBio = () => { bioTop = sysBio.getBoundingClientRect().top + scrollY; };
+    measureBio(); addEventListener('resize', measureBio, { passive: true });
     const updateHighlights = () => {
-      const r = sysBio.getBoundingClientRect();
+      if (Math.abs(scrollY + innerHeight / 2 - bioTop) > innerHeight * 1.6) return;
+      const r = { top: bioTop - scrollY };
       const vh = window.innerHeight;
       // Start lighting when bio enters lower 88% of screen, finish by upper 36%.
       const start = vh * 0.88;
@@ -376,7 +374,6 @@ if (sysBio && sysMarks.length) {
       });
     };
     window.addEventListener('scroll', updateHighlights, { passive: true });
-    window.addEventListener('resize', updateHighlights, { passive: true });
     updateHighlights();
   }
 }
@@ -388,12 +385,14 @@ if (!document.querySelector('.case-page')) {
   rail.setAttribute('aria-hidden', 'true');
   document.body.prepend(rail);
   const portraitImg = document.querySelector('.about-portrait img');
-  let sRaf = 0;
+  let sRaf = 0, railMax = 1;
+  const measureRail = () => { railMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); };
+  measureRail(); addEventListener('resize', measureRail, { passive: true }); addEventListener('load', measureRail);
   const onScrollLive = () => {
     if (sRaf) return;
     sRaf = requestAnimationFrame(() => {
       sRaf = 0;
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const max = railMax;
       const p = Math.min(1, Math.max(0, window.scrollY / max));
       rail.style.setProperty('--sp', p.toFixed(4));
       if (portraitImg && !REDUCED_MOTION) {
@@ -405,7 +404,6 @@ if (!document.querySelector('.case-page')) {
     });
   };
   window.addEventListener('scroll', onScrollLive, { passive: true });
-  window.addEventListener('resize', onScrollLive, { passive: true });
   onScrollLive();
 }
 
@@ -485,13 +483,14 @@ if (document.querySelector('.case-page')) {
   prog.id = 'readProgress';
   prog.setAttribute('aria-hidden', 'true');
   document.body.prepend(prog);
+  let progMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  addEventListener('resize', () => { progMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); }, { passive: true });
   const updateProg = () => {
-    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const max = progMax;
     const p = Math.min(1, Math.max(0, window.scrollY / max));
     prog.style.setProperty('--p', p.toFixed(4));
   };
   window.addEventListener('scroll', updateProg, { passive: true });
-  window.addEventListener('resize', updateProg, { passive: true });
   updateProg();
 }
 
@@ -699,96 +698,117 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // the top lags; braking throws the lean the other way.
   let jx = 0, jv = 0, jt = 0, jtv = 0, raf = 0, lastT = performance.now();
   let prevY = scrollY, prevVel = 0, lastScrollT = 0;
+  let rotV = 0, prevProg = 0; // velocity round deformation, decays upright
   const JELLY_GAIN = matchMedia('(max-width:760px)').matches ? 2.2 : 1;
   const JELLY_MAX = JELLY_GAIN > 1 ? 2.6 : 1.6;
+  // Transform written directly to near thumbs only. Root CSS vars
+  // invalidated style for the whole document every frame: jitter.
+  const thumbs = track ? [...track.querySelectorAll('.thumb')] : [];
+  const thumbImgs = thumbs.map(t => t.querySelector('img'));
+  let jellyLo = -1, jellyHi = -1, decodedTo = -1;
   const jellyApply = () => {
-    root.style.setProperty('--jelly-x', (-jx * 0.72).toFixed(3) + 'deg');  // bottom-first skewX, dominant, ~1.15deg max
-    root.style.setProperty('--jelly-tx', (-jt * 3.5).toFixed(2) + 'px');     // top follows late, small catch-up shift
-    root.style.setProperty('--jelly-ry', (jt * 0.9).toFixed(3) + 'deg');   // perspective wring on the lagging follower
-    root.style.setProperty('--jelly-y', (jx * 0.05).toFixed(3) + 'deg');   // minimal bend
-    root.style.setProperty('--jelly-r', (jt * 0.02).toFixed(3) + 'deg');   // almost no tilt, and it arrives late
-    root.style.setProperty('--jelly-sx', (1 - Math.abs(jx) * 0.006).toFixed(4));
-    root.style.setProperty('--jelly-sy', (1 + Math.abs(jx) * 0.004).toFixed(4));
+    const center = Math.round(prog * (RULER_N - 1));
+    const lo = Math.max(0, center - 4), hi = Math.min(thumbs.length - 1, center + 4);
+    const t = `translate3d(${(-jt * 3.5).toFixed(2)}px,0,0) perspective(900px) rotateY(${(jt * 0.9).toFixed(3)}deg) skewX(${(-jx * 0.72).toFixed(3)}deg) skewY(${(jx * 0.05 + rotV * 0.35).toFixed(3)}deg) rotate(${(jt * 0.02 + rotV).toFixed(3)}deg) scale(${(1 - Math.abs(jx) * 0.006).toFixed(4)},${(1 + Math.abs(jx) * 0.004).toFixed(4)})`;
+    for (let i = lo; i <= hi; i++) thumbs[i].style.transform = t;
+    if (jellyLo >= 0) for (let i = jellyLo; i <= jellyHi; i++) if (i < lo || i > hi) thumbs[i].style.transform = '';
+    jellyLo = lo; jellyHi = hi;
+    // Decode ahead so lazy image decode never lands mid-gesture.
+    if (center + 6 > decodedTo) {
+      decodedTo = center + 6;
+      for (let i = Math.max(0, center - 1); i <= Math.min(thumbImgs.length - 1, decodedTo); i++) {
+        const img = thumbImgs[i];
+        if (img && !img.complete) { img.loading = 'eager'; if (img.decode) img.decode().catch(() => {}); }
+      }
+    }
   };
   window.__jellyKick = (accel) => { if (!REDUCED_MOTION) jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)); kick(); };
 
-  // Dock + pin state, all lerped in one rAF loop for butter smoothness.
+  // Dock + pin state, all lerped in one rAF loop, one clock.
+  // Geometry cached in measure(); the loop does zero layout reads.
   let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
+  let barDocTop = 0, wrapDocTop = 0, rulerW = 0, lastCount = -1, lastAria = -1;
+  const topEl = document.querySelector('.top');
+  const rulerNums = pinStrip ? [...pinStrip.querySelectorAll('b')] : [];
   const measure = () => {
-    if (brand) root.style.setProperty('--brand-w', Math.ceil(brand.getBoundingClientRect().width) + 'px');
+    if (brand) {
+      const bw = Math.ceil(brand.getBoundingClientRect().width) + 'px';
+      if (barEl) barEl.style.setProperty('--brand-w', bw);
+      root.style.setProperty('--brand-w', bw);
+    }
+    if (barEl) barDocTop = barEl.getBoundingClientRect().top + scrollY;
     if (wrap && track) {
+      wrapDocTop = wrap.getBoundingClientRect().top + scrollY;
       dist = Math.max(0, track.scrollWidth - innerWidth + 40);
       wrap.style.setProperty('--pin-h', (innerHeight + dist) + 'px');
     }
+    if (pinRuler) rulerW = pinRuler.clientWidth;
   };
   const targets = () => {
-    if (barEl) {
-      const raw = Math.min(1, Math.max(0, 1 - barEl.getBoundingClientRect().top / 220));
-      dockTarget = raw * raw * (3 - 2 * raw);
-    }
-    if (wrap && dist > 0) {
-      const r = wrap.getBoundingClientRect();
-      progTarget = Math.min(1, Math.max(0, (56 - r.top) / dist));
-    }
+    const barTop = Math.max(0, barDocTop - scrollY);
+    const raw = Math.min(1, Math.max(0, 1 - barTop / 220));
+    dockTarget = raw * raw * (3 - 2 * raw);
+    if (wrap && dist > 0) progTarget = Math.min(1, Math.max(0, (scrollY + 56 - wrapDocTop) / dist));
   };
   const apply = () => {
-    root.style.setProperty('--dock', dock.toFixed(4));
-    document.body.classList.toggle('nav-docked', dock > 0.55);
-    if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(1)}px,0,0)`;
-    if (pinCount) pinCount.textContent = (Math.round(prog * 20) + 1) + ' / 21';
+    if (barEl) barEl.style.setProperty('--dock', dock.toFixed(4));
+    if (topEl) topEl.style.setProperty('--dock', dock.toFixed(4));
+    const docked = dock > 0.55;
+    if (document.body.classList.contains('nav-docked') !== docked) document.body.classList.toggle('nav-docked', docked);
+    if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(2)}px,0,0)`;
+    const count = Math.round(prog * 20) + 1;
+    if (pinCount && count !== lastCount) { lastCount = count; pinCount.textContent = count + ' / 21'; }
     if (pinStrip && pinRuler) {
-      // Strip slides with the images: current work's big tick sits under
-      // the fixed center marker. Same lerped prog as the track = in sync.
-      const cx = pinRuler.clientWidth / 2;
-      pinStrip.style.transform = `translate3d(${(cx - (prog * (RULER_N - 1) + 1 - RULER_MIN) * RULER_UNIT).toFixed(1)}px,0,0)`;
-      // Wave magnification: current number biggest, neighbors taper
-      // by distance, ticks grow with their number. Continuous with
-      // fractional progress, so it swells smoothly as it moves.
+      const cx = rulerW / 2;
+      pinStrip.style.transform = `translate3d(${(cx - (prog * (RULER_N - 1) + 1 - RULER_MIN) * RULER_UNIT).toFixed(2)}px,0,0)`;
+      // Wave: scale/opacity only, numbers near current only.
       const pos = prog * (RULER_N - 1) + 1;
-      const cur = Math.round(pos);
-      if (!pinStrip._nums) pinStrip._nums = [...pinStrip.querySelectorAll('b')];
-      for (const b of pinStrip._nums) {
+      for (const b of rulerNums) {
         const d = Math.abs(+b.dataset.n - pos);
+        if (d > 3.4) { if (b._wave) { b._wave = 0; b.style.transform = 'translateX(-50%)'; b.style.opacity = '.45'; b.classList.remove('on'); } continue; }
+        b._wave = 1;
         const mag = 1 + 0.85 * Math.exp(-(d * d) / 1.62);
-        b.style.setProperty('--mag', mag.toFixed(3));
-        b.style.color = `rgba(0,0,0,${(0.4 + 0.6 * (mag - 1) / 0.85).toFixed(3)})`;
-        b.classList.toggle('on', +b.dataset.n === cur);
+        b.style.transform = `translateX(-50%) scale(${mag.toFixed(3)})`;
+        b.style.opacity = (0.45 + 0.55 * (mag - 1) / 0.85).toFixed(3);
+        b.classList.toggle('on', Math.round(pos) === +b.dataset.n);
       }
-      pinRuler.setAttribute('aria-valuenow', String(Math.round(prog * 100)));
+      const aria = Math.round(prog * 100);
+      if (aria !== lastAria) { lastAria = aria; pinRuler.setAttribute('aria-valuenow', String(aria)); }
     }
     window.__pinProgress = prog;
   };
   const tick = (now) => {
     const dt = Math.min(50, Math.max(1, now - lastT)); lastT = now;
-    const f = dt / 16.667;
+    const f = dt / 16.667; // delta-time: frame-rate independent lerp
     targets();
-    const ease = 1 - Math.pow(1 - 0.085, f); // heavy lerp = smooth
-    dock += (dockTarget - dock) * ease;
-    prog += (progTarget - prog) * (1 - Math.pow(1 - 0.075, f));
-    // Inertia drive: frame velocity and its change (acceleration).
-    // Scroll start = positive accel, bottom shifts first, top lags.
-    // Scroll stop = velocity collapses, negative accel, lean reverses
-    // forward like braking. Constant speed barely leans.
+    const dragging = !!window.__galleryDragging;
+    dock += (dockTarget - dock) * (1 - Math.pow(1 - 0.16, f));
+    // Butter lag 0.11 like the reference; tighter under the finger
+    // so drag never rubber-bands behind the touch point.
+    prog += (progTarget - prog) * (1 - Math.pow(1 - (dragging ? 0.34 : 0.11), f));
+    // Round deformation from track velocity, only while moving,
+    // decaying to upright at rest. Peak only on a fast move.
+    const pVel = (prog - prevProg) / f; prevProg = prog;
+    const rotTarget = Math.max(-1.3, Math.min(1.3, pVel * 260));
+    rotV += (rotTarget - rotV) * (1 - Math.pow(1 - 0.18, f));
+    if (Math.abs(rotV) < 0.002 && Math.abs(rotTarget) < 0.002) rotV = 0;
     if (!REDUCED_MOTION) {
       const vel = (scrollY - prevY) / f; prevY = scrollY;
       const accel = vel - prevVel; prevVel = vel;
       jv += Math.max(-0.9, Math.min(0.9, accel * 0.008 * JELLY_GAIN)) + vel * 0.00015 * JELLY_GAIN * f;
-      // Bottom spring (stiffness 0.045, damping 0.88: gentle overshoot)
       jv += (-jx * 0.045) * f;
       jv *= Math.pow(0.88, f);
       jx += jv * f;
       jx = Math.max(-JELLY_MAX, Math.min(JELLY_MAX, jx));
-      // Top follower spring: chases jx late and overshoots slightly,
-      // so the top leans in after the bottom has already moved.
       jtv = (jtv + (jx - jt) * 0.02 * f) * Math.pow(0.80, f);
       jt += jtv * f;
       jt = Math.max(-1.8, Math.min(1.8, jt));
       jellyApply();
     } else { prevY = scrollY; }
     apply();
-    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01 || Math.abs(jt) > 0.01 || Math.abs(jtv) > 0.005 || (now - lastScrollT < 220);
+    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01 || Math.abs(jt) > 0.01 || Math.abs(jtv) > 0.005 || Math.abs(rotV) > 0.01 || (now - lastScrollT < 220);
     if (busy) raf = requestAnimationFrame(tick);
-    else { dock = dockTarget; prog = progTarget; jx = 0; jv = 0; jt = 0; jtv = 0; prevVel = 0; jellyApply(); apply(); raf = 0; }
+    else { dock = dockTarget; prog = progTarget; prevProg = prog; jx = 0; jv = 0; jt = 0; jtv = 0; rotV = 0; prevVel = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
@@ -826,20 +846,20 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     let dragging = false, dragX = 0, dragProg = 0;
     const goProg = (p) => {
       p = Math.min(1, Math.max(0, p));
-      const start = wrap.getBoundingClientRect().top + scrollY - 56;
+      const start = wrapDocTop - 56;
       scrollTo({ top: start + p * dist, behavior: 'instant' });
       kick();
     };
     pinRuler.addEventListener('pointerdown', (e) => {
-      dragging = true; dragX = e.clientX; dragProg = progTarget;
+      dragging = true; window.__galleryDragging = true; dragX = e.clientX; dragProg = progTarget;
       pinRuler.setPointerCapture(e.pointerId);
     });
     pinRuler.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       goProg(dragProg - (e.clientX - dragX) / ((RULER_N - 1) * RULER_UNIT));
     });
-    pinRuler.addEventListener('pointerup', () => { dragging = false; });
-    pinRuler.addEventListener('pointercancel', () => { dragging = false; });
+    pinRuler.addEventListener('pointerup', () => { dragging = false; window.__galleryDragging = false; });
+    pinRuler.addEventListener('pointercancel', () => { dragging = false; window.__galleryDragging = false; });
     pinRuler.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { goProg(progTarget + 1 / 20); e.preventDefault(); }
       if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
@@ -850,7 +870,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // over only once the gesture is clearly horizontal, with momentum.
   if (track && wrap) {
     let gOn = false, gLock = false, gX = 0, gY = 0, gScroll = 0, gVel = 0, gLastX = 0, gLastT = 0, gMom = 0, gPrevVel = 0;
-    const gBounds = () => { const start = wrap.getBoundingClientRect().top + scrollY - 56; return [start, start + dist]; };
+    const gBounds = () => { const start = wrapDocTop - 56; return [start, start + dist]; };
     const gResist = (target) => { const [lo, hi] = gBounds();
       if (target < lo) return lo + (target - lo) * 0.22;
       if (target > hi) return hi + (target - hi) * 0.22;
@@ -872,7 +892,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (!gOn) return;
       const dx = e.clientX - gX, dy = e.clientY - gY;
       if (!gLock && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        gLock = true; try { track.setPointerCapture(e.pointerId); } catch (_) {}
+        gLock = true; window.__galleryDragging = true; try { track.setPointerCapture(e.pointerId); } catch (_) {}
       }
       if (!gLock) return;
       const now = performance.now();
@@ -887,16 +907,17 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       kick();
     });
     const gEnd = () => {
+      window.__galleryDragging = false;
       if (!gOn) return; gOn = false;
       if (!gLock) return;
       const [lo, hi] = gBounds();
       if (scrollY < lo || scrollY > hi) { gSpringBack(); return; }
       if (Math.abs(gVel) < 0.05) return;
-      let v = -gVel * 2.2 * 16.7;
-      const step = () => {
-        v *= 0.94;
+      let v = -gVel * 2.2 * 16.7; let mLast = performance.now();
+      const step = (mNow) => { const mf = Math.min(3, Math.max(0.2, ((mNow || performance.now()) - mLast) / 16.667)); mLast = mNow || performance.now();
+        v *= Math.pow(0.94, mf);
         if (Math.abs(v) < 0.4) { gMom = 0; gSpringBack(); return; }
-        scrollTo({ top: gResist(scrollY + v), behavior: 'instant' }); kick();
+        scrollTo({ top: gResist(scrollY + v * mf), behavior: 'instant' }); kick();
         const [lo2, hi2] = gBounds();
         if (scrollY < lo2 - 90 || scrollY > hi2 + 90) { gSpringBack(); return; }
         gMom = requestAnimationFrame(step);
