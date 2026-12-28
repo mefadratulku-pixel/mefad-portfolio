@@ -663,49 +663,54 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
 
-// ---- Velocity wobble: scroll speed leans elements, spring returns to rest ----
+// ---- Velocity wobble: two independent channels.
+// Page channel (--wob-*) leans page elements on vertical scroll.
+// Gallery channel (--gwob-*, set on the grid) leans ONLY gallery cards
+// on horizontal gallery scroll, so hero/About/footer text stays still.
+// Spring returns each channel to rest independently. ----
 (() => {
   if (REDUCED_MOTION) return;
-  const root = document.documentElement;
   const MAX_SKEW = 6;      // degrees, hard cap
   const GAIN = 0.22;        // deg per px/frame of scroll velocity
   const LERP = 0.22;         // spring smoothing toward target
   const DECAY = 0.92;        // target velocity decay per frame
+
+  const channel = (el, prefix) => {
+    let target = 0, current = 0, raf = 0, lastT = performance.now();
+    const apply = () => {
+      el.style.setProperty(prefix + 'skew', current.toFixed(3) + 'deg');
+      el.style.setProperty(prefix + 'y', (-current * 1.7).toFixed(2) + 'px');
+      el.style.setProperty(prefix + 'scale', (1 - Math.abs(current) * 0.006).toFixed(4));
+    };
+    const tick = (now) => {
+      const dt = Math.min(50, Math.max(1, now - lastT));
+      lastT = now;
+      const frames = dt / 16.667;
+      target *= Math.pow(DECAY, frames);
+      current += (target - current) * (1 - Math.pow(1 - LERP, frames));
+      if (Math.abs(target) < 0.01 && Math.abs(current) < 0.01) {
+        current = 0; target = 0; apply(); raf = 0; return;
+      }
+      apply();
+      raf = requestAnimationFrame(tick);
+    };
+    return (vel) => {
+      target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
+      if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+  };
+
+  const pageKick = channel(document.documentElement, '--wob-');
+  window.__wobbleKick = pageKick;
+  const gridEl = document.querySelector('.grid');
+  if (gridEl) window.__galleryWobbleKick = channel(gridEl, '--gwob-');
+
   let lastY = window.scrollY;
-  let target = 0;            // target skew, degrees
-  let current = 0;           // displayed skew, degrees
-  let raf = 0;
-  let lastT = performance.now();
-
-  const apply = () => {
-    root.style.setProperty('--wob-skew', current.toFixed(3) + 'deg');
-    root.style.setProperty('--wob-y', (-current * 1.7).toFixed(2) + 'px');
-    root.style.setProperty('--wob-scale', (1 - Math.abs(current) * 0.006).toFixed(4));
-  };
-
-  const tick = (now) => {
-    const dt = Math.min(50, Math.max(1, now - lastT));
-    lastT = now;
-    const frames = dt / 16.667;
-    target *= Math.pow(DECAY, frames);
-    current += (target - current) * (1 - Math.pow(1 - LERP, frames));
-    if (Math.abs(target) < 0.01 && Math.abs(current) < 0.01) {
-      current = 0; target = 0; apply(); raf = 0; return; // idle: loop pauses
-    }
-    apply();
-    raf = requestAnimationFrame(tick);
-  };
-
-  const kick = (vel) => {
-    target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
-    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
-  };
-  window.__wobbleKick = kick;
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
-    const vel = y - lastY;               // px since last scroll event
+    const vel = y - lastY;
     lastY = y;
-    kick(vel);
+    pageKick(vel);
   }, { passive: true });
 })();
 
@@ -762,7 +767,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
 
 // ---- Selected horizontal gallery: wheel maps to sideways, drag with
 // inertia, touch swipe native, arrows when focused. Horizontal velocity
-// feeds the same wobble. Page scroll resumes at either end. ----
+// feeds ONLY the gallery wobble channel. Page scroll resumes at either end. ----
 (() => {
   if (!grid) return;
   const isH = () => grid.classList.contains('h-gallery');
@@ -771,7 +776,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     if (!isH()) return;
     const vel = grid.scrollLeft - lastLeft;
     lastLeft = grid.scrollLeft;
-    if (window.__wobbleKick && Math.abs(vel) > 0.5) window.__wobbleKick(vel * 0.9);
+    if (window.__galleryWobbleKick && Math.abs(vel) > 0.5) window.__galleryWobbleKick(vel * 0.9);
   }, { passive: true });
 
   grid.addEventListener('wheel', (e) => {

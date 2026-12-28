@@ -795,6 +795,7 @@ body{padding-top:56px}
    JS drives --wob-skew / --wob-y / --wob-scale on :root. Transform only,
    navbar and tab bar excluded so they stay readable. ---- */
 :root{--wob-skew:0deg;--wob-y:0px;--wob-scale:1}
+.grid{--gwob-skew:0deg;--gwob-y:0px;--gwob-scale:1}
 .hero h1,.cv-row,.card .thumb,.card h3,.awards,
 .about h2.reveal-line.in,.about-line.reveal-line.in,
 .footer-meta,
@@ -804,6 +805,10 @@ body{padding-top:56px}
   transform-origin:50% 50%;
 }
 .card h3{transition:none}
+/* Gallery cards: page wobble + gallery-only wobble combined */
+.grid.h-gallery .card .thumb,.grid.h-gallery .card h3{
+  transform:translate3d(0,calc(var(--wob-y) + var(--gwob-y)),0) skewY(calc(var(--wob-skew) + var(--gwob-skew))) scaleY(calc(var(--wob-scale) * var(--gwob-scale)));
+}
 .about h2.reveal-line,.about-line.reveal-line{transition:opacity .82s var(--ease) var(--rd,0ms)}
 @media (prefers-reduced-motion: reduce){
   .hero h1,.cv-row,.card .thumb,.card h3,.awards,
@@ -811,6 +816,7 @@ body{padding-top:56px}
   .footer-meta,
   .case-page h1,.case-page figure,.case-page .lede,.case-stats,
   .case-page section,.case-flow,.case-facts,.imprint-banner{transform:none}
+  .grid.h-gallery .card .thumb,.grid.h-gallery .card h3{transform:none}
 }
 
 /* ---- One-line navbar: tabs rise with scroll, then ease right and fit
