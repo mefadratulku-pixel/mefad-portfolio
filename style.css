@@ -938,7 +938,7 @@ body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
 /* ---- Moving ruler under gallery: the scale itself slides with the
    images past a fixed center marker. 4 small ticks, then 1 big tick
    with its number, one big tick per work. Drag the strip to scrub. ---- */
-.pin-ruler{position:relative;height:44px;margin:22px var(--pad) 0;cursor:grab;touch-action:none;overflow:hidden;
+.pin-ruler{position:relative;height:56px;margin:22px var(--pad) 0;cursor:grab;touch-action:none;overflow:hidden;
   border-bottom:1px solid rgba(0,0,0,.3)}
 .pin-ruler::before,.pin-ruler::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:1;pointer-events:none}
 .pin-ruler::before{left:0;background:linear-gradient(90deg,#fff,transparent)}
@@ -947,8 +947,8 @@ body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
 .ruler-strip{position:absolute;left:0;top:0;height:100%;will-change:transform;
   background:
    repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 1px,transparent 1px 12.8px) 0 0/100% 11px no-repeat}
-.ruler-strip b{position:absolute;top:27px;left:0;transform:translateX(-50%);transform-origin:50% 100%;font-family:var(--mono,monospace);font-size:11px;line-height:1;font-weight:400;color:#111;opacity:.45}
-.ruler-strip b::before{content:"";position:absolute;left:50%;bottom:calc(100% + 5px);width:1.5px;height:15px;margin-left:-.75px;background:rgba(0,0,0,.65)}
+.ruler-strip b{position:absolute;bottom:3px;left:0;transform:translateX(-50%);transform-origin:50% 100%;font-family:var(--mono,monospace);font-size:11px;line-height:1;font-weight:400;color:#111;opacity:.45}
+.ruler-strip b::before{content:"";position:absolute;left:50%;bottom:calc(100% + 4px);width:1.5px;height:12px;margin-left:-.75px;background:rgba(0,0,0,.65)}
 .ruler-strip b.on{font-weight:700}
 .ruler-marker{display:none}
 .pin-ruler output{position:absolute;right:0;top:-2px;font-family:var(--mono,monospace);font-size:13px;color:#111;pointer-events:none;background:#fff;padding-left:8px;z-index:2}
