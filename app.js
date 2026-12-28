@@ -241,7 +241,7 @@ document.addEventListener('pointerdown', e => {
 }, { passive: true });
 
 // ---- Portfolio filtering & zero-reflow masonry ----
-const titles = { selected: 'Selected work', case: 'Case studies', visuals: 'Visuals', recognition: 'Recognition' };
+const titles = { selected: 'Selected work', case: 'Case studies', recognition: 'Recognition' };
 const grid = document.getElementById('grid');
 const bar = document.querySelector('.bar');
 const count = document.getElementById('count');
@@ -663,179 +663,111 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
 
-// ---- Velocity wobble: two independent channels.
-// Page channel (--wob-*) leans page elements on vertical scroll.
-// Gallery channel (--gwob-*, set on the grid) leans ONLY gallery cards
-// on horizontal gallery scroll, so hero/About/footer text stays still.
-// Spring returns each channel to rest independently. ----
+// ---- Flow: dock tabs, pinned horizontal gallery, jelly images only ----
+// Vertical scroll docks tabs into navbar, then drives the pinned Selected
+// gallery sideways until every work has passed, then page continues to
+// Case Study, Recognition, Education, footer. Reverse scroll reverses all.
 (() => {
-  if (REDUCED_MOTION) return;
-  const MAX_SKEW = 6;      // degrees, hard cap
-  const GAIN = 0.22;        // deg per px/frame of scroll velocity
-  const LERP = 0.22;         // spring smoothing toward target
-  const DECAY = 0.92;        // target velocity decay per frame
-
-  const channel = (el, prefix) => {
-    let target = 0, current = 0, raf = 0, lastT = performance.now();
-    const apply = () => {
-      el.style.setProperty(prefix + 'skew', current.toFixed(3) + 'deg');
-      el.style.setProperty(prefix + 'y', (-current * 1.7).toFixed(2) + 'px');
-      el.style.setProperty(prefix + 'scale', (1 - Math.abs(current) * 0.006).toFixed(4));
-    };
-    const tick = (now) => {
-      const dt = Math.min(50, Math.max(1, now - lastT));
-      lastT = now;
-      const frames = dt / 16.667;
-      target *= Math.pow(DECAY, frames);
-      current += (target - current) * (1 - Math.pow(1 - LERP, frames));
-      if (Math.abs(target) < 0.01 && Math.abs(current) < 0.01) {
-        current = 0; target = 0; apply(); raf = 0; return;
-      }
-      apply();
-      raf = requestAnimationFrame(tick);
-    };
-    return (vel) => {
-      target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
-      if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
-    };
-  };
-
-  const pageKick = channel(document.documentElement, '--wob-');
-  window.__wobbleKick = pageKick;
-  const gridEl = document.querySelector('.grid');
-  if (gridEl) window.__galleryWobbleKick = channel(gridEl, '--gwob-');
-
-  let lastY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    const vel = y - lastY;
-    lastY = y;
-    pageKick(vel);
-  }, { passive: true });
-})();
-
-// ---- One-line navbar dock: tabs come up with scroll, then move right
-// and fit beside the name. Scroll-linked target + lerp = butter easing,
-// no layout jump. Reduced motion: snap to final state. ----
-(() => {
+  const root = document.documentElement;
   const barEl = document.querySelector('.bar');
   const brand = document.querySelector('.brand');
-  if (!barEl || !brand) return;
-  const root = document.documentElement;
-  const RANGE = 220; // px of approach over which tabs ease right
-  let target = 0, current = -1, raf = 0, lastT = performance.now();
+  const wrap = document.querySelector('.pin-wrap');
+  const track = document.getElementById('pinTrack');
+  const pinBar = document.getElementById('pinBar');
+  const tabsNav = [...document.querySelectorAll('.tab[data-target]')];
 
-  const measure = () => {
-    root.style.setProperty('--brand-w', Math.ceil(brand.getBoundingClientRect().width) + 'px');
+  // Jelly spring: underdamped, overshoots and oscillates like jelly.
+  // Applied via CSS vars to card images (.thumb) only. Text/buttons: none.
+  let jx = 0, jv = 0, raf = 0, lastT = performance.now(), lastY = scrollY;
+  const jellyApply = () => {
+    root.style.setProperty('--jelly-y', (jx * 0.85).toFixed(3) + 'deg');   // skewY bend
+    root.style.setProperty('--jelly-x', (-jx * 0.45).toFixed(3) + 'deg');  // skewX twist
+    root.style.setProperty('--jelly-r', (jx * 0.22).toFixed(3) + 'deg');   // slight rotate
+    root.style.setProperty('--jelly-sx', (1 + Math.abs(jx) * 0.012).toFixed(4));
+    root.style.setProperty('--jelly-sy', (1 - Math.abs(jx) * 0.016).toFixed(4));
   };
-  const computeTarget = () => {
-    const top = barEl.getBoundingClientRect().top;
-    const raw = Math.min(1, Math.max(0, 1 - top / RANGE));
-    // smoothstep easing on the scroll-linked progress
-    return raw * raw * (3 - 2 * raw);
+  window.__jellyKick = (vel) => { if (!REDUCED_MOTION) jv += Math.max(-9, Math.min(9, vel * 0.055)); kick(); };
+
+  // Dock + pin state, all lerped in one rAF loop for butter smoothness.
+  let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
+  const measure = () => {
+    if (brand) root.style.setProperty('--brand-w', Math.ceil(brand.getBoundingClientRect().width) + 'px');
+    if (wrap && track) {
+      dist = Math.max(0, track.scrollWidth - innerWidth + 40);
+      wrap.style.setProperty('--pin-h', (innerHeight + dist) + 'px');
+    }
+  };
+  const targets = () => {
+    if (barEl) {
+      const raw = Math.min(1, Math.max(0, 1 - barEl.getBoundingClientRect().top / 220));
+      dockTarget = raw * raw * (3 - 2 * raw);
+    }
+    if (wrap && dist > 0) {
+      const r = wrap.getBoundingClientRect();
+      progTarget = Math.min(1, Math.max(0, (56 - r.top) / dist));
+    }
   };
   const apply = () => {
-    root.style.setProperty('--dock', current.toFixed(4));
-    document.body.classList.toggle('nav-docked', current > 0.55);
+    root.style.setProperty('--dock', dock.toFixed(4));
+    document.body.classList.toggle('nav-docked', dock > 0.55);
+    if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(1)}px,0,0)`;
+    if (pinBar) pinBar.style.transform = `scaleX(${prog.toFixed(4)})`;
+    window.__pinProgress = prog;
   };
   const tick = (now) => {
-    const dt = Math.min(50, Math.max(1, now - lastT));
-    lastT = now;
-    const frames = dt / 16.667;
-    target = computeTarget();
-    current += (target - current) * (1 - Math.pow(1 - 0.11, frames));
-    if (Math.abs(target - current) < 0.0008) {
-      current = target; apply(); raf = 0; return;
+    const dt = Math.min(50, Math.max(1, now - lastT)); lastT = now;
+    const f = dt / 16.667;
+    targets();
+    const ease = 1 - Math.pow(1 - 0.085, f); // heavy lerp = smooth
+    dock += (dockTarget - dock) * ease;
+    prog += (progTarget - prog) * (1 - Math.pow(1 - 0.075, f));
+    // Jelly spring integration (stiffness 0.045, damping 0.86: overshoot)
+    if (!REDUCED_MOTION) {
+      jv += (-jx * 0.045) * f;
+      jv *= Math.pow(0.86, f);
+      jx += jv * f;
+      jx = Math.max(-7, Math.min(7, jx));
+      jellyApply();
     }
     apply();
-    raf = requestAnimationFrame(tick);
+    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(jx) > 0.01 || Math.abs(jv) > 0.01;
+    if (busy) raf = requestAnimationFrame(tick);
+    else { dock = dockTarget; prog = progTarget; jx = 0; jv = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
-  measure();
-  target = computeTarget();
-  current = target; // correct state on load / reload mid-page, no sweep
-  apply();
+  measure(); targets(); dock = dockTarget; prog = progTarget; apply();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); kick(); });
-  window.addEventListener('resize', () => { measure(); kick(); }, { passive: true });
-  if (REDUCED_MOTION) {
-    window.addEventListener('scroll', () => { current = target = computeTarget(); apply(); }, { passive: true });
-  } else {
-    window.addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', () => { measure(); kick(); }, { passive: true });
+  addEventListener('load', () => { measure(); kick(); });
+  addEventListener('scroll', () => {
+    const vel = scrollY - lastY; lastY = scrollY;
+    if (Math.abs(vel) > 0.5) window.__jellyKick(vel);
+    kick();
+  }, { passive: true });
+
+  // Tabs scroll to sections; active tab follows scroll position.
+  const paint = (name) => tabsNav.forEach(b => {
+    const on = b.dataset.target === name;
+    b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
+    if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  });
+  tabsNav.forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.target);
+    if (!el) return;
+    history.pushState(null, '', '#' + b.dataset.target);
+    paint(b.dataset.target);
+    const y = el.getBoundingClientRect().top + scrollY - 56;
+    scrollTo({ top: Math.max(0, y), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  }));
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) paint(e.target.id);
+  }), { rootMargin: '-40% 0px -55% 0px' });
+  ['selected','case','recognition','education'].forEach(id => {
+    const el = document.getElementById(id); if (el) io.observe(el);
+  });
+  if (location.hash) {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el) setTimeout(() => scrollTo(0, el.getBoundingClientRect().top + scrollY - 56), 60);
   }
-})();
-
-// ---- Selected horizontal gallery: wheel maps to sideways, drag with
-// inertia, touch swipe native, arrows when focused. Horizontal velocity
-// feeds ONLY the gallery wobble channel. Page scroll resumes at either end. ----
-(() => {
-  if (!grid) return;
-  const isH = () => grid.classList.contains('h-gallery');
-  let lastLeft = 0;
-  grid.addEventListener('scroll', () => {
-    if (!isH()) return;
-    const vel = grid.scrollLeft - lastLeft;
-    lastLeft = grid.scrollLeft;
-    if (window.__galleryWobbleKick && Math.abs(vel) > 0.5) window.__galleryWobbleKick(vel * 0.9);
-  }, { passive: true });
-
-  grid.addEventListener('wheel', (e) => {
-    if (!isH()) return;
-    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (!dx) return;
-    const max = grid.scrollWidth - grid.clientWidth;
-    const atStart = grid.scrollLeft <= 0 && dx < 0;
-    const atEnd = grid.scrollLeft >= max - 1 && dx > 0;
-    if (atStart || atEnd) return; // let the page scroll on
-    e.preventDefault();
-    grid.scrollLeft += dx;
-  }, { passive: false });
-
-  // Drag to scroll with inertia (mouse/pen; touch uses native swipe)
-  let drag = null, inertiaRaf = 0;
-  grid.addEventListener('pointerdown', (e) => {
-    if (!isH() || e.pointerType === 'touch' || e.button !== 0) return;
-    e.preventDefault();
-    cancelAnimationFrame(inertiaRaf);
-    drag = { x: e.clientX, left: grid.scrollLeft, vel: 0, lastX: e.clientX, lastT: performance.now(), moved: false };
-    grid.classList.add('dragging');
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const now = performance.now();
-    const dx = e.clientX - drag.x;
-    if (Math.abs(dx) > 4) drag.moved = true;
-    grid.scrollLeft = drag.left - dx;
-    const dt = Math.max(1, now - drag.lastT);
-    drag.vel = -(e.clientX - drag.lastX) / dt * 16.667; // px per frame
-    drag.lastX = e.clientX; drag.lastT = now;
-  }, { passive: true });
-  const endDrag = () => {
-    if (!drag) return;
-    const vel0 = drag.vel, moved = drag.moved;
-    drag = null;
-    grid.classList.remove('dragging');
-    if (moved) {
-      const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
-      grid.addEventListener('click', stop, { capture: true, once: true });
-      setTimeout(() => grid.removeEventListener('click', stop, { capture: true }), 50);
-    }
-    if (REDUCED_MOTION || Math.abs(vel0) < 1) return;
-    let vel = vel0;
-    const glide = () => {
-      vel *= 0.94;
-      grid.scrollLeft += vel;
-      if (Math.abs(vel) > 0.4) inertiaRaf = requestAnimationFrame(glide);
-    };
-    inertiaRaf = requestAnimationFrame(glide);
-  };
-  window.addEventListener('pointerup', endDrag, { passive: true });
-  window.addEventListener('pointercancel', endDrag, { passive: true });
-
-  grid.addEventListener('keydown', (e) => {
-    if (!isH()) return;
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    grid.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * grid.clientWidth * 0.8, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
-  });
 })();

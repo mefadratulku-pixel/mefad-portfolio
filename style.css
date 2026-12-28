@@ -880,3 +880,41 @@ body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 @media (prefers-reduced-motion: reduce){
   .grid.h-gallery{scroll-snap-type:none}
 }
+
+/* ---- Flow restructure: pinned gallery, sections, jelly images only ---- */
+:root{--jelly-x:0deg;--jelly-y:0deg;--jelly-r:0deg;--jelly-sx:1;--jelly-sy:1}
+.hero h1,.cv-row,.card h3,.awards,.about-line,.edu-row,.flow-title,.tab,.cv-btn{transform:none!important}
+.card .thumb{transform:skewX(var(--jelly-x)) skewY(var(--jelly-y)) rotate(var(--jelly-r)) scale(var(--jelly-sx),var(--jelly-sy));transform-origin:50% 85%;will-change:transform}
+.pin-wrap{position:relative;height:var(--pin-h,300vh)}
+.pin-sticky{position:sticky;top:56px;height:calc(100svh - 56px);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.pin-track{display:flex;gap:clamp(20px,3vw,44px);padding:0 var(--pad);width:max-content;will-change:transform;align-items:flex-start}
+.pin-track .card{flex:0 0 auto;width:auto}
+.pin-track .thumb{height:min(60vh,600px);background:transparent}
+.pin-track .thumb img{height:100%;width:auto;max-width:84vw;object-fit:contain}
+.pin-track .card h3{max-width:84vw}
+.pin-progress{height:3px;background:rgba(0,0,0,.07);margin:26px var(--pad) 0}
+.pin-progress span{display:block;height:100%;background:var(--lime);transform-origin:0 50%;transform:scaleX(0)}
+.flow-section{padding:clamp(72px,10vw,130px) var(--pad);scroll-margin-top:64px}
+.flow-title{font-family:var(--mono,monospace);font-size:15px;font-weight:500;margin:0 0 clamp(28px,4vw,48px)}
+.flow-grid{display:grid;grid-template-columns:1fr;gap:clamp(28px,4vw,52px)}
+.flow-grid .awards{grid-column:1/-1}
+@media(min-width:680px){.flow-grid{grid-template-columns:1fr 1fr}}
+.edu-grid{display:grid;gap:0;border-top:1px solid rgba(0,0,0,.12)}
+.edu-row{display:flex;flex-wrap:wrap;gap:6px 28px;justify-content:space-between;padding:20px 2px;border-bottom:1px solid rgba(0,0,0,.12);font-size:16px}
+.edu-row span{color:#666}
+.education .about-line{margin-top:34px;font-size:16px;max-width:560px}
+@media(max-width:760px){.pin-track .thumb{height:54vh}}
+@media (prefers-reduced-motion:reduce){
+  .card .thumb{transform:none}
+  .pin-wrap{height:auto}
+  .pin-sticky{position:static;height:auto;overflow-x:auto;padding:24px 0}
+  .pin-track{transform:none!important}
+}
+.education{background:#111;color:#f5f5f2}
+.education .edu-grid{border-top-color:rgba(255,255,255,.18)}
+.education .edu-row{border-bottom-color:rgba(255,255,255,.18)}
+.education .edu-row span{color:#aaa}
+.education a{color:var(--lime)}
+.pin-track .card{opacity:1!important;transform:none}
+.flow-grid .card,.flow-grid .awards{opacity:1}
+.education{padding-bottom:clamp(190px,22vw,280px)}

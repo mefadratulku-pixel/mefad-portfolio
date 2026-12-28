@@ -17,15 +17,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
-  <a class="skip-link" href="#grid">Skip to work</a>
+  <a class="skip-link" href="#selected">Skip to work</a>
   <header class="top">
     <a class="brand" href="#top">Mefaduzzaman Ratul</a>
     <nav class="top-links" aria-label="Top">
       <a href="/Mefaduzzaman_Ratul_CV.pdf" download="Mefaduzzaman_Ratul_CV.pdf">Resume</a>
-      <a href="#about">About</a>
+      <a href="#education">Education</a>
       <button type="button" id="soundBtn" aria-pressed="true" title="Toggle sound">[Sound On]</button>
     </nav>
   </header>
@@ -44,72 +44,84 @@
     <section class="bar">
       <h2 id="sectionTitle" class="sr">Selected work</h2>
       <nav class="tabs" aria-label="Sections">
-        <button type="button" class="tab is-on" data-filter="selected" aria-pressed="true">[Selected]</button>
-        <button type="button" class="tab" data-filter="case" aria-pressed="false">[Case Study]</button>
-        <button type="button" class="tab" data-filter="visuals" aria-pressed="false">[Visuals]</button>
-        <button type="button" class="tab" data-filter="recognition" aria-pressed="false">[Recognition]</button>
+        <button type="button" class="tab is-on" data-target="selected" aria-pressed="true">[Selected]</button>
+        <button type="button" class="tab" data-target="case" aria-pressed="false">[Case Study]</button>
+        <button type="button" class="tab" data-target="recognition" aria-pressed="false">[Recognition]</button>
+        <button type="button" class="tab" data-target="education" aria-pressed="false">[Education]</button>
       </nav>
       <p id="count" class="sr"></p>
-      <div class="tools">
-        <button type="button" id="layoutBtn" aria-pressed="false" title="Toggle grid / single view" aria-label="Toggle grid or single view">
-          <span class="ico ico-single"></span>
-          <span class="ico ico-split"></span>
-        </button>
-      </div>
-    </section>
+      </section>
 
     <div id="cursorPill" aria-hidden="true"></div>
 
-    <section id="grid" class="grid split" aria-live="polite">
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/envelope-mathematics-23.webp" width="1400" height="788" alt="Envelope, Mathematics 23" fetchpriority="high" decoding="async"></div><h3>Envelope, Mathematics 23</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/ku-golden-ratio-bangla-typography.webp" width="812" height="1214" alt="KU Golden Ratio" loading="eager" decoding="async"></div><h3>KU Golden Ratio</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/dance-fest-2026-wait-ends-soon.webp" width="1100" height="1100" alt="Dance Fest 2026" loading="lazy" decoding="async"></div><h3>Dance Fest 2026</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/enlightened-paikgacha-banner-system.webp" width="765" height="707" alt="Enlightened Paikgacha" loading="lazy" decoding="async"></div><h3>Enlightened Paikgacha</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/kuaa-reunion-2026-souvenir.webp" width="1400" height="875" alt="KUAA Reunion 2026 Souvenir" loading="lazy" decoding="async"></div><h3>KUAA Reunion 2026 Souvenir</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/hsc-2026-final-batch.webp" width="715" height="884" alt="HSC 2026 Final Batch" loading="lazy" decoding="async"></div><h3>HSC 2026 Final Batch</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/development-studies-cricket-jersey-2026.webp" width="1100" height="986" alt="Development Studies Cricket Jersey" loading="lazy" decoding="async"></div><h3>Development Studies Cricket Jersey</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/orange-bangla-cake-design.webp" width="1400" height="934" alt="Orange Bangla Cake" loading="lazy" decoding="async"></div><h3>Orange Bangla Cake</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/ku-mathematics-alumni-grand-reunion-2025-cake.webp" width="1400" height="1050" alt="KU Mathematics Alumni Grand Reunion 2025" loading="lazy" decoding="async"></div><h3>KU Mathematics Alumni Grand Reunion 2025</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/ctrl-z-handover.webp" width="1100" height="1375" alt="Ctrl Z, Handover" loading="lazy" decoding="async"></div><h3>Ctrl Z, Handover</h3></article>
-      <article class="card" data-cat="selected visuals"><div class="thumb"><img src="assets/work/mefad-ratul-wallpaper.webp" width="1400" height="702" alt="Mefad Ratul Wallpaper" loading="lazy" decoding="async"></div><h3>Mefad Ratul Wallpaper</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/mind-over-math-2.0.webp" width="720" height="900" alt="Mind Over Math 2.0" loading="lazy" decoding="async"></div><h3>Mind Over Math 2.0</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/northern-university-registration-header.webp" width="900" height="225" alt="Northern University Registration" loading="lazy" decoding="async"></div><h3>Northern University Registration</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/qrius-khulna-city.webp" width="620" height="698" alt="Qrius Khulna City" loading="lazy" decoding="async"></div><h3>Qrius Khulna City</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/ku-maroon-tshirt.webp" width="900" height="900" alt="KU Maroon T-shirt" loading="lazy" decoding="async"></div><h3>KU Maroon T-shirt</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/porle-parbo-poster.webp" width="900" height="1125" alt="Porle Parbo" loading="lazy" decoding="async"></div><h3>Porle Parbo</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/development-studies-idft-2026-jersey.webp" width="1080" height="1350" alt="Development Studies IDFT 2026" loading="lazy" decoding="async"></div><h3>Development Studies IDFT 2026</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/physics-hoodie.webp" width="900" height="900" alt="Physics Hoodie" loading="lazy" decoding="async"></div><h3>Physics Hoodie</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/trust-the-process.webp" width="900" height="900" alt="Trust the Process" loading="lazy" decoding="async"></div><h3>Trust the Process</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/ku-math-hoodie-find-your-roots.webp" width="900" height="461" alt="KU Math Hoodie, Find Your Roots" loading="lazy" decoding="async"></div><h3>KU Math Hoodie, Find Your Roots</h3></article>
-      <article class="card" data-cat="visuals"><div class="thumb"><img src="assets/work/ku-math-hoodie-back.webp" width="800" height="800" alt="KU Math Hoodie" loading="lazy" decoding="async"></div><h3>KU Math Hoodie</h3></article>
+    <section id="selected" class="pin-wrap" aria-label="Selected work">
+      <div class="pin-sticky">
+        <div class="pin-track" id="pinTrack">
+      <article class="card"><div class="thumb"><img src="assets/work/envelope-mathematics-23.webp" width="1400" height="788" alt="Envelope, Mathematics 23" fetchpriority="high" decoding="async"></div><h3>Envelope, Mathematics 23</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ku-golden-ratio-bangla-typography.webp" width="812" height="1214" alt="KU Golden Ratio" loading="eager" decoding="async"></div><h3>KU Golden Ratio</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/dance-fest-2026-wait-ends-soon.webp" width="1100" height="1100" alt="Dance Fest 2026" loading="lazy" decoding="async"></div><h3>Dance Fest 2026</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/enlightened-paikgacha-banner-system.webp" width="765" height="707" alt="Enlightened Paikgacha" loading="lazy" decoding="async"></div><h3>Enlightened Paikgacha</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/kuaa-reunion-2026-souvenir.webp" width="1400" height="875" alt="KUAA Reunion 2026 Souvenir" loading="lazy" decoding="async"></div><h3>KUAA Reunion 2026 Souvenir</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/hsc-2026-final-batch.webp" width="715" height="884" alt="HSC 2026 Final Batch" loading="lazy" decoding="async"></div><h3>HSC 2026 Final Batch</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/development-studies-cricket-jersey-2026.webp" width="1100" height="986" alt="Development Studies Cricket Jersey" loading="lazy" decoding="async"></div><h3>Development Studies Cricket Jersey</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/orange-bangla-cake-design.webp" width="1400" height="934" alt="Orange Bangla Cake" loading="lazy" decoding="async"></div><h3>Orange Bangla Cake</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ctrl-z-handover.webp" width="1100" height="1375" alt="Ctrl Z, Handover" loading="lazy" decoding="async"></div><h3>Ctrl Z, Handover</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/mefad-ratul-wallpaper.webp" width="1400" height="702" alt="Mefad Ratul Wallpaper" loading="lazy" decoding="async"></div><h3>Mefad Ratul Wallpaper</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ku-mathematics-alumni-grand-reunion-2025-cake.webp" width="1400" height="1050" alt="KU Mathematics Alumni Grand Reunion 2025" loading="lazy" decoding="async"></div><h3>KU Mathematics Alumni Grand Reunion 2025</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/mind-over-math-2.0.webp" width="720" height="900" alt="Mind Over Math 2.0" loading="lazy" decoding="async"></div><h3>Mind Over Math 2.0</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/northern-university-registration-header.webp" width="900" height="225" alt="Northern University Registration" loading="lazy" decoding="async"></div><h3>Northern University Registration</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/qrius-khulna-city.webp" width="620" height="698" alt="Qrius Khulna City" loading="lazy" decoding="async"></div><h3>Qrius Khulna City</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ku-maroon-tshirt.webp" width="900" height="900" alt="KU Maroon T-shirt" loading="lazy" decoding="async"></div><h3>KU Maroon T-shirt</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/porle-parbo-poster.webp" width="900" height="1125" alt="Porle Parbo" loading="lazy" decoding="async"></div><h3>Porle Parbo</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/development-studies-idft-2026-jersey.webp" width="1080" height="1350" alt="Development Studies IDFT 2026" loading="lazy" decoding="async"></div><h3>Development Studies IDFT 2026</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/physics-hoodie.webp" width="900" height="900" alt="Physics Hoodie" loading="lazy" decoding="async"></div><h3>Physics Hoodie</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/trust-the-process.webp" width="900" height="900" alt="Trust the Process" loading="lazy" decoding="async"></div><h3>Trust the Process</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ku-math-hoodie-find-your-roots.webp" width="900" height="461" alt="KU Math Hoodie, Find Your Roots" loading="lazy" decoding="async"></div><h3>KU Math Hoodie, Find Your Roots</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/work/ku-math-hoodie-back.webp" width="800" height="800" alt="KU Math Hoodie" loading="lazy" decoding="async"></div><h3>KU Math Hoodie</h3></article>
+        </div>
+        <div class="pin-progress" aria-hidden="true"><span id="pinBar"></span></div>
+      </div>
+    </section>
 
-      <a class="card case-card" data-cat="case" href="work/convocation-souvenir/"><div class="thumb"><img src="assets/work/ku-7th-convocation-souvenir-cover.webp" width="900" height="1189" alt="KU 7th Convocation Souvenir cover" style="view-transition-name:case-convocation" loading="lazy" decoding="async"></div><h3>KU 7th Convocation Souvenir</h3></a>
-      <a class="card case-card" data-cat="case" href="work/ku-handbook/"><div class="thumb"><img src="assets/work/ku-handbook-cover.webp" width="903" height="1215" alt="KU Student Handbook 2025-2026 cover" style="view-transition-name:case-handbook" loading="lazy" decoding="async"></div><h3>KU Handbook</h3></a>
-      <a class="card case-card" data-cat="case" href="work/art-of-design-bd/"><div class="thumb"><img src="assets/work/art-of-design-bd.webp" width="1200" height="630" alt="Art of Design BD" style="view-transition-name:case-aod" loading="lazy" decoding="async"></div><h3>Art of Design BD</h3></a>
+    <section id="case" class="flow-section" aria-label="Case studies">
+      <h2 class="flow-title">[Case Study]</h2>
+      <div class="flow-grid">
+      <a class="card case-card" href="work/convocation-souvenir/"><div class="thumb"><img src="assets/work/ku-7th-convocation-souvenir-cover.webp" width="900" height="1189" alt="KU 7th Convocation Souvenir cover" style="view-transition-name:case-convocation" loading="lazy" decoding="async"></div><h3>KU 7th Convocation Souvenir</h3></a>
+      <a class="card case-card" href="work/ku-handbook/"><div class="thumb"><img src="assets/work/ku-handbook-cover.webp" width="903" height="1215" alt="KU Student Handbook 2025-2026 cover" style="view-transition-name:case-handbook" loading="lazy" decoding="async"></div><h3>KU Handbook</h3></a>
+      <a class="card case-card" href="work/art-of-design-bd/"><div class="thumb"><img src="assets/work/art-of-design-bd.webp" width="1200" height="630" alt="Art of Design BD" style="view-transition-name:case-aod" loading="lazy" decoding="async"></div><h3>Art of Design BD</h3></a>
+      </div>
+    </section>
 
-      <div class="awards" data-cat="recognition">
+    <section id="recognition" class="flow-section" aria-label="Recognition">
+      <h2 class="flow-title">[Recognition]</h2>
+      <div class="flow-grid">
+      <div class="awards">
         <div class="award"><strong>Best Innovation Award</strong><span>Prime Minister of Bangladesh</span><em>2026</em></div>
         <div class="award"><strong>Vice-Chancellor Recognition</strong><span>Khulna University</span><em>2026</em></div>
         <div class="award"><strong>Khulna University Award</strong><span>Khulna University</span><em>2025, 2026</em></div>
         <div class="award"><strong>Best Editor</strong><span>Rotaract Club of Khulna University</span><em>2025</em></div>
         <div class="award"><strong>Beat the Heat Double Champion</strong><span>BDRCS · T-shirt Design</span><em>2025</em></div>
       </div>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/crest-of-recognition.webp" width="1000" height="1333" alt="Crest of Recognition" loading="lazy" decoding="async"></div><h3>Crest of Recognition</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/agamir-somoy-buzz-shield.webp" width="1400" height="1052" alt="Agamir Somoy Feature" loading="lazy" decoding="async"></div><h3>Agamir Somoy Feature</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/ku-we-are-proud.webp" width="843" height="1124" alt="We Are Proud of You" loading="lazy" decoding="async"></div><h3>We Are Proud of You</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/cleantech-3rd-prize.webp" width="1400" height="788" alt="National Cleantech Award" loading="lazy" decoding="async"></div><h3>National Cleantech Award</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/kumaa-token.webp" width="526" height="1139" alt="Token of Appreciation" loading="lazy" decoding="async"></div><h3>Token of Appreciation</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/innovation-world-cup-silver.webp" width="900" height="1125" alt="Innovation World Cup" loading="lazy" decoding="async"></div><h3>Innovation World Cup</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/beat-the-heat-champion.webp" width="1400" height="1157" alt="Beat the Heat 2025" loading="lazy" decoding="async"></div><h3>Beat the Heat 2025</h3></article>
-      <article class="card" data-cat="recognition"><div class="thumb"><img src="assets/achievements/logo-design-workshop-certificate.webp" width="1400" height="990" alt="Logo Design Workshop" loading="lazy" decoding="async"></div><h3>Logo Design Workshop</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/crest-of-recognition.webp" width="1000" height="1333" alt="Crest of Recognition" loading="lazy" decoding="async"></div><h3>Crest of Recognition</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/agamir-somoy-buzz-shield.webp" width="1400" height="1052" alt="Agamir Somoy Feature" loading="lazy" decoding="async"></div><h3>Agamir Somoy Feature</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/ku-we-are-proud.webp" width="843" height="1124" alt="We Are Proud of You" loading="lazy" decoding="async"></div><h3>We Are Proud of You</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/cleantech-3rd-prize.webp" width="1400" height="788" alt="National Cleantech Award" loading="lazy" decoding="async"></div><h3>National Cleantech Award</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/kumaa-token.webp" width="526" height="1139" alt="Token of Appreciation" loading="lazy" decoding="async"></div><h3>Token of Appreciation</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/innovation-world-cup-silver.webp" width="900" height="1125" alt="Innovation World Cup" loading="lazy" decoding="async"></div><h3>Innovation World Cup</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/beat-the-heat-champion.webp" width="1400" height="1157" alt="Beat the Heat 2025" loading="lazy" decoding="async"></div><h3>Beat the Heat 2025</h3></article>
+      <article class="card"><div class="thumb"><img src="assets/achievements/logo-design-workshop-certificate.webp" width="1400" height="990" alt="Logo Design Workshop" loading="lazy" decoding="async"></div><h3>Logo Design Workshop</h3></article>
+      </div>
     </section>
 
-    <section id="about" class="about">
-      <div class="about-grid">
-        <h2 class="reveal-line">Mefaduzzaman Ratul</h2>
-        <p class="about-line reveal-line">I design publications, apparel, and websites.</p>
-        <p class="about-line reveal-line">Print layout for the 180-page KU 7th Convocation Souvenir.</p>
+    <section id="education" class="flow-section education" aria-label="Education and personal info">
+      <h2 class="flow-title">[Education &amp; Personal Info]</h2>
+      <div class="edu-grid">
+        <div class="edu-row"><strong>Mathematics, Khulna University</strong><span>Publication and Promotional Secretary, Khulna University Math Club</span></div>
+        <div class="edu-row"><strong>HSC 2022 · GPA 5.00</strong><span>Govt. M. M. City College, Khulna</span></div>
+        <div class="edu-row"><strong>SSC 2020 · GPA 5.00</strong><span>Jashore Zilla School</span></div>
+        <div class="edu-row"><strong>Vice Director of Exchange, KUAAS</strong><span>Khulna, Bangladesh</span></div>
       </div>
+      <p class="about-line">I design publications, apparel, and websites. Print layout for the 180-page KU 7th Convocation Souvenir.</p>
     </section>
   </main>
 
@@ -129,6 +141,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>
