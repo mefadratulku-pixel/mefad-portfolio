@@ -115,7 +115,7 @@ img{max-width:100%;display:block}
 @keyframes marker-sweep{
   to{background-size:100% 34%}
 }
-.lede{font-size:clamp(14.5px,1.15vw,17px);color:#5c5c5c;margin:0;max-width:none;line-height:1.55}
+.lede{font-size:clamp(16px,1.3vw,19px);color:#5c5c5c;margin:0;max-width:none;line-height:1.55}
 .cv-row{
   display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;
   margin:clamp(26px,3vw,36px) 0 0;
@@ -312,7 +312,7 @@ body[data-layout="single"] .ico-single{background:#333}
   font-size:14.5px;font-weight:500;
   letter-spacing:-.012em;margin:1px 2px 1px;line-height:1.35;color:var(--ink);
 }
-.card p{margin:0 2px;font-size:13px;color:#7a7a7a;line-height:1.45}
+.card p{margin:0 2px;font-size:14px;color:#7a7a7a;line-height:1.45}
 
 #cursorPill{display:none}
 
@@ -515,7 +515,7 @@ footer:has(.footer-portrait){
 }
 .case-page section{border-top:1px solid var(--line);padding:clamp(20px,3vw,28px) 0}
 .case-page h2{font-size:clamp(19px,1.8vw,22px);font-weight:560;letter-spacing:-.015em;margin:0 0 12px}
-.case-page p{line-height:1.68;font-size:clamp(15.5px,1.2vw,17px);color:#222}
+.case-page p{line-height:1.75;font-size:clamp(16.5px,1.3vw,18.5px);color:#222}
 .case-page figure{
   margin:28px 0;border-radius:var(--radius-card);overflow:hidden;line-height:0;
   background:var(--surface);border:1px solid rgba(0,0,0,.05);
