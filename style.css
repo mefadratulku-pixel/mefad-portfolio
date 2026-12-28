@@ -812,3 +812,65 @@ body{padding-top:56px}
   .case-page h1,.case-page figure,.case-page .lede,.case-stats,
   .case-page section,.case-flow,.case-facts,.imprint-banner{transform:none}
 }
+
+/* ---- One-line navbar: tabs rise with scroll, then ease right and fit
+   beside the name. JS drives --dock (0 at hero, 1 docked) with lerp
+   smoothing; --brand-w is the measured name width. ---- */
+:root{--dock:0;--brand-w:172px}
+.bar{
+  top:0;z-index:70;height:56px;padding-top:0;padding-bottom:0;
+  padding-left:calc(var(--pad) + var(--dock) * (var(--brand-w) + 20px));
+  background:rgba(255,255,255,calc(.88 * (1 - var(--dock))));
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border-bottom-color:transparent;
+  pointer-events:none;
+  will-change:padding-left;
+}
+.bar .tabs,.bar .tools{pointer-events:auto}
+.bar .tabs{gap:calc(clamp(22px,4vw,44px) - var(--dock) * 16px)}
+.bar.is-stuck{border-bottom-color:transparent}
+.top-links{
+  opacity:calc(1 - var(--dock));
+  transform:translate3d(calc(var(--dock) * 14px),0,0);
+}
+body.nav-docked .top-links{pointer-events:none;visibility:hidden}
+.grid{scroll-margin-top:64px}
+@media(max-width:640px){
+  .bar{padding-left:calc(var(--pad) + var(--dock) * (var(--brand-w) + 12px))}
+  .bar .tabs{gap:calc(24px - var(--dock) * 10px)}
+  .tab{font-size:12.5px}
+}
+@media (prefers-reduced-motion: reduce){
+  .top-links{transform:none}
+}
+
+/* ---- Selected showcase: horizontal gallery instead of vertical grid.
+   Cards keep full uncropped image at fixed showcase height, width follows
+   each image ratio. Thin lime progress scrollbar is the scroll hint. ---- */
+.grid.h-gallery{
+  display:flex;flex-direction:row;align-items:flex-start;
+  gap:clamp(18px,3vw,34px);
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:none;
+  padding:6px var(--pad) 22px;
+  cursor:grab;outline-offset:-2px;
+  scrollbar-width:thin;scrollbar-color:var(--lime) rgba(0,0,0,.07);
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.grid.h-gallery.dragging{cursor:grabbing;scroll-snap-type:none}
+.grid.h-gallery::-webkit-scrollbar{height:3px}
+.grid.h-gallery::-webkit-scrollbar-track{background:rgba(0,0,0,.07)}
+.grid.h-gallery::-webkit-scrollbar-thumb{background:var(--lime)}
+.grid.h-gallery .card{flex:0 0 auto;width:auto;user-select:none;-webkit-user-select:none}
+.grid.h-gallery img{-webkit-user-drag:none;pointer-events:none}
+.grid.h-gallery .thumb{height:min(62vh,620px);background:transparent}
+.grid.h-gallery .thumb img{height:100%;width:auto;max-width:84vw;object-fit:contain}
+.grid.h-gallery .card h3{max-width:84vw}
+@media(max-width:640px){
+  .grid.h-gallery .thumb{height:56vh}
+  .grid.h-gallery .thumb img{max-width:82vw}
+}
+@media (prefers-reduced-motion: reduce){
+  .grid.h-gallery{scroll-snap-type:none}
+}

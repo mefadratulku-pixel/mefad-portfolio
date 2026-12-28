@@ -269,6 +269,15 @@ function estimateHeight(el) {
 
 function layoutMasonry() {
   if (!grid) return;
+  if (current === 'selected') {
+    grid.classList.add('h-gallery');
+    grid.setAttribute('tabindex', '0');
+    grid.setAttribute('aria-label', 'Selected work, scroll sideways');
+    items.forEach(el => grid.appendChild(el));
+    return;
+  }
+  grid.classList.remove('h-gallery');
+  grid.removeAttribute('tabindex');
   const cols = getColCount();
   colCount = cols;
   const colEls = Array.from({ length: cols }, () => {
@@ -525,7 +534,7 @@ function applyFilter(name, opts = {}) {
 tabs.forEach(btn => btn.addEventListener('click', () => applyFilter(btn.dataset.filter)));
 window.addEventListener('popstate', () => {
   const name = location.hash.slice(1);
-  if (titles[name]) applyFilter(name, { hash: false });
+  applyFilter(titles[name] ? name : 'selected', { hash: false });
 });
 
 const initial = titles[location.hash.slice(1)] ? location.hash.slice(1) : 'selected';
@@ -658,10 +667,10 @@ if (FINE_POINTER && !REDUCED_MOTION) {
 (() => {
   if (REDUCED_MOTION) return;
   const root = document.documentElement;
-  const MAX_SKEW = 3.5;      // degrees, hard cap
-  const GAIN = 0.055;        // deg per px/frame of scroll velocity
-  const LERP = 0.14;         // spring smoothing toward target
-  const DECAY = 0.88;        // target velocity decay per frame
+  const MAX_SKEW = 6;      // degrees, hard cap
+  const GAIN = 0.22;        // deg per px/frame of scroll velocity
+  const LERP = 0.22;         // spring smoothing toward target
+  const DECAY = 0.92;        // target velocity decay per frame
   let lastY = window.scrollY;
   let target = 0;            // target skew, degrees
   let current = 0;           // displayed skew, degrees
@@ -670,8 +679,8 @@ if (FINE_POINTER && !REDUCED_MOTION) {
 
   const apply = () => {
     root.style.setProperty('--wob-skew', current.toFixed(3) + 'deg');
-    root.style.setProperty('--wob-y', (-current * 1.1).toFixed(2) + 'px');
-    root.style.setProperty('--wob-scale', (1 - Math.abs(current) * 0.0035).toFixed(4));
+    root.style.setProperty('--wob-y', (-current * 1.7).toFixed(2) + 'px');
+    root.style.setProperty('--wob-scale', (1 - Math.abs(current) * 0.006).toFixed(4));
   };
 
   const tick = (now) => {
@@ -687,11 +696,141 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     raf = requestAnimationFrame(tick);
   };
 
+  const kick = (vel) => {
+    target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
+    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+  };
+  window.__wobbleKick = kick;
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
     const vel = y - lastY;               // px since last scroll event
     lastY = y;
-    target = Math.max(-MAX_SKEW, Math.min(MAX_SKEW, vel * GAIN));
-    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+    kick(vel);
   }, { passive: true });
+})();
+
+// ---- One-line navbar dock: tabs come up with scroll, then move right
+// and fit beside the name. Scroll-linked target + lerp = butter easing,
+// no layout jump. Reduced motion: snap to final state. ----
+(() => {
+  const barEl = document.querySelector('.bar');
+  const brand = document.querySelector('.brand');
+  if (!barEl || !brand) return;
+  const root = document.documentElement;
+  const RANGE = 220; // px of approach over which tabs ease right
+  let target = 0, current = -1, raf = 0, lastT = performance.now();
+
+  const measure = () => {
+    root.style.setProperty('--brand-w', Math.ceil(brand.getBoundingClientRect().width) + 'px');
+  };
+  const computeTarget = () => {
+    const top = barEl.getBoundingClientRect().top;
+    const raw = Math.min(1, Math.max(0, 1 - top / RANGE));
+    // smoothstep easing on the scroll-linked progress
+    return raw * raw * (3 - 2 * raw);
+  };
+  const apply = () => {
+    root.style.setProperty('--dock', current.toFixed(4));
+    document.body.classList.toggle('nav-docked', current > 0.55);
+  };
+  const tick = (now) => {
+    const dt = Math.min(50, Math.max(1, now - lastT));
+    lastT = now;
+    const frames = dt / 16.667;
+    target = computeTarget();
+    current += (target - current) * (1 - Math.pow(1 - 0.11, frames));
+    if (Math.abs(target - current) < 0.0008) {
+      current = target; apply(); raf = 0; return;
+    }
+    apply();
+    raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
+
+  measure();
+  target = computeTarget();
+  current = target; // correct state on load / reload mid-page, no sweep
+  apply();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); kick(); });
+  window.addEventListener('resize', () => { measure(); kick(); }, { passive: true });
+  if (REDUCED_MOTION) {
+    window.addEventListener('scroll', () => { current = target = computeTarget(); apply(); }, { passive: true });
+  } else {
+    window.addEventListener('scroll', kick, { passive: true });
+  }
+})();
+
+// ---- Selected horizontal gallery: wheel maps to sideways, drag with
+// inertia, touch swipe native, arrows when focused. Horizontal velocity
+// feeds the same wobble. Page scroll resumes at either end. ----
+(() => {
+  if (!grid) return;
+  const isH = () => grid.classList.contains('h-gallery');
+  let lastLeft = 0;
+  grid.addEventListener('scroll', () => {
+    if (!isH()) return;
+    const vel = grid.scrollLeft - lastLeft;
+    lastLeft = grid.scrollLeft;
+    if (window.__wobbleKick && Math.abs(vel) > 0.5) window.__wobbleKick(vel * 0.9);
+  }, { passive: true });
+
+  grid.addEventListener('wheel', (e) => {
+    if (!isH()) return;
+    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!dx) return;
+    const max = grid.scrollWidth - grid.clientWidth;
+    const atStart = grid.scrollLeft <= 0 && dx < 0;
+    const atEnd = grid.scrollLeft >= max - 1 && dx > 0;
+    if (atStart || atEnd) return; // let the page scroll on
+    e.preventDefault();
+    grid.scrollLeft += dx;
+  }, { passive: false });
+
+  // Drag to scroll with inertia (mouse/pen; touch uses native swipe)
+  let drag = null, inertiaRaf = 0;
+  grid.addEventListener('pointerdown', (e) => {
+    if (!isH() || e.pointerType === 'touch' || e.button !== 0) return;
+    e.preventDefault();
+    cancelAnimationFrame(inertiaRaf);
+    drag = { x: e.clientX, left: grid.scrollLeft, vel: 0, lastX: e.clientX, lastT: performance.now(), moved: false };
+    grid.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const now = performance.now();
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 4) drag.moved = true;
+    grid.scrollLeft = drag.left - dx;
+    const dt = Math.max(1, now - drag.lastT);
+    drag.vel = -(e.clientX - drag.lastX) / dt * 16.667; // px per frame
+    drag.lastX = e.clientX; drag.lastT = now;
+  }, { passive: true });
+  const endDrag = () => {
+    if (!drag) return;
+    const vel0 = drag.vel, moved = drag.moved;
+    drag = null;
+    grid.classList.remove('dragging');
+    if (moved) {
+      const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+      grid.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => grid.removeEventListener('click', stop, { capture: true }), 50);
+    }
+    if (REDUCED_MOTION || Math.abs(vel0) < 1) return;
+    let vel = vel0;
+    const glide = () => {
+      vel *= 0.94;
+      grid.scrollLeft += vel;
+      if (Math.abs(vel) > 0.4) inertiaRaf = requestAnimationFrame(glide);
+    };
+    inertiaRaf = requestAnimationFrame(glide);
+  };
+  window.addEventListener('pointerup', endDrag, { passive: true });
+  window.addEventListener('pointercancel', endDrag, { passive: true });
+
+  grid.addEventListener('keydown', (e) => {
+    if (!isH()) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    grid.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * grid.clientWidth * 0.8, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  });
 })();
