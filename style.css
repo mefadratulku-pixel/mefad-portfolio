@@ -918,3 +918,25 @@ body.nav-docked .top-links{pointer-events:none;visibility:hidden}
 .pin-track .card{opacity:1!important;transform:none}
 .flow-grid .card,.flow-grid .awards{opacity:1}
 .education{padding-bottom:clamp(190px,22vw,280px)}
+
+/* ---- Tab views: only Selected in main flow, others on click ---- */
+body[data-view="selected"] .flow-section{display:none}
+body[data-view="case"] .hero,body[data-view="case"] .pin-wrap,
+body[data-view="recognition"] .hero,body[data-view="recognition"] .pin-wrap,
+body[data-view="education"] .hero,body[data-view="education"] .pin-wrap{display:none}
+body[data-view="case"] #recognition,body[data-view="case"] #education,
+body[data-view="recognition"] #case,body[data-view="recognition"] #education,
+body[data-view="education"] #case,body[data-view="education"] #recognition{display:none}
+body:not([data-view="selected"]) .bar{padding-left:calc(var(--pad) + var(--brand-w) + 20px);background:transparent;margin-top:-56px}
+body:not([data-view="selected"]) .top-links{opacity:0;pointer-events:none;visibility:hidden}
+body:not([data-view="selected"]) .flow-section{padding-top:clamp(36px,6vw,64px)}
+@media(max-width:760px){body:not([data-view="selected"]) .bar{padding-left:calc(var(--pad) + var(--brand-w) + 12px)}}
+
+/* ---- Ruler scrubber under gallery: 4 small ticks, then 1 big ---- */
+.pin-ruler{position:relative;height:38px;margin:22px var(--pad) 0;cursor:ew-resize;touch-action:none;
+  background:
+   repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 1px,transparent 1px 50px) 0 0/100% 18px no-repeat,
+   repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px 10px) 0 0/100% 10px no-repeat;
+  border-bottom:1px solid rgba(0,0,0,.3)}
+.pin-ruler i{position:absolute;bottom:-7px;width:14px;height:28px;margin-left:-7px;background:#111;border:2px solid var(--lime);box-sizing:border-box;pointer-events:none}
+.pin-ruler output{position:absolute;right:0;top:-4px;font-family:var(--mono,monospace);font-size:13px;color:#111;pointer-events:none;background:#fff;padding-left:8px}

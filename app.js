@@ -673,20 +673,22 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   const brand = document.querySelector('.brand');
   const wrap = document.querySelector('.pin-wrap');
   const track = document.getElementById('pinTrack');
-  const pinBar = document.getElementById('pinBar');
+  const pinCount = document.getElementById('pinCount');
+  const pinRuler = document.getElementById('pinRuler');
+  const pinHandle = document.getElementById('pinHandle');
   const tabsNav = [...document.querySelectorAll('.tab[data-target]')];
 
   // Jelly spring: underdamped, overshoots and oscillates like jelly.
   // Applied via CSS vars to card images (.thumb) only. Text/buttons: none.
   let jx = 0, jv = 0, raf = 0, lastT = performance.now(), lastY = scrollY;
   const jellyApply = () => {
-    root.style.setProperty('--jelly-y', (jx * 0.85).toFixed(3) + 'deg');   // skewY bend
-    root.style.setProperty('--jelly-x', (-jx * 0.45).toFixed(3) + 'deg');  // skewX twist
-    root.style.setProperty('--jelly-r', (jx * 0.22).toFixed(3) + 'deg');   // slight rotate
-    root.style.setProperty('--jelly-sx', (1 + Math.abs(jx) * 0.012).toFixed(4));
-    root.style.setProperty('--jelly-sy', (1 - Math.abs(jx) * 0.016).toFixed(4));
+    root.style.setProperty('--jelly-y', (jx * 0.65).toFixed(3) + 'deg');   // skewY bend
+    root.style.setProperty('--jelly-x', (-jx * 0.32).toFixed(3) + 'deg');  // skewX twist
+    root.style.setProperty('--jelly-r', (jx * 0.13).toFixed(3) + 'deg');   // slight rotate
+    root.style.setProperty('--jelly-sx', (1 + Math.abs(jx) * 0.004).toFixed(4));
+    root.style.setProperty('--jelly-sy', (1 - Math.abs(jx) * 0.005).toFixed(4));
   };
-  window.__jellyKick = (vel) => { if (!REDUCED_MOTION) jv += Math.max(-9, Math.min(9, vel * 0.055)); kick(); };
+  window.__jellyKick = (vel) => { if (!REDUCED_MOTION) jv += Math.max(-2.6, Math.min(2.6, vel * 0.018)); kick(); };
 
   // Dock + pin state, all lerped in one rAF loop for butter smoothness.
   let dock = 0, dockTarget = 0, prog = 0, progTarget = 0, dist = 0;
@@ -711,7 +713,8 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     root.style.setProperty('--dock', dock.toFixed(4));
     document.body.classList.toggle('nav-docked', dock > 0.55);
     if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(1)}px,0,0)`;
-    if (pinBar) pinBar.style.transform = `scaleX(${prog.toFixed(4)})`;
+    if (pinCount) pinCount.textContent = (Math.round(prog * 20) + 1) + ' / 21';
+    if (pinHandle) pinHandle.style.left = (prog * 100).toFixed(2) + '%';
     window.__pinProgress = prog;
   };
   const tick = (now) => {
@@ -721,12 +724,12 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     const ease = 1 - Math.pow(1 - 0.085, f); // heavy lerp = smooth
     dock += (dockTarget - dock) * ease;
     prog += (progTarget - prog) * (1 - Math.pow(1 - 0.075, f));
-    // Jelly spring integration (stiffness 0.045, damping 0.86: overshoot)
+    // Jelly spring integration (stiffness 0.045, damping 0.88: gentle overshoot)
     if (!REDUCED_MOTION) {
       jv += (-jx * 0.045) * f;
-      jv *= Math.pow(0.86, f);
+      jv *= Math.pow(0.88, f);
       jx += jv * f;
-      jx = Math.max(-7, Math.min(7, jx));
+      jx = Math.max(-1.6, Math.min(1.6, jx));
       jellyApply();
     }
     apply();
@@ -746,28 +749,46 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     kick();
   }, { passive: true });
 
-  // Tabs scroll to sections; active tab follows scroll position.
+  // Tabs switch views. Only Selected is in the main scroll flow;
+  // Case Study / Recognition / Education appear only when clicked.
+  const VIEWS = ['selected','case','recognition','education'];
   const paint = (name) => tabsNav.forEach(b => {
     const on = b.dataset.target === name;
     b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
     if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
   });
-  tabsNav.forEach(b => b.addEventListener('click', () => {
-    const el = document.getElementById(b.dataset.target);
-    if (!el) return;
-    history.pushState(null, '', '#' + b.dataset.target);
-    paint(b.dataset.target);
-    const y = el.getBoundingClientRect().top + scrollY - 56;
-    scrollTo({ top: Math.max(0, y), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
-  }));
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) paint(e.target.id);
-  }), { rootMargin: '-40% 0px -55% 0px' });
-  ['selected','case','recognition','education'].forEach(id => {
-    const el = document.getElementById(id); if (el) io.observe(el);
-  });
-  if (location.hash) {
-    const el = document.getElementById(location.hash.slice(1));
-    if (el) setTimeout(() => scrollTo(0, el.getBoundingClientRect().top + scrollY - 56), 60);
+  const showView = (name, push) => {
+    if (!VIEWS.includes(name)) name = 'selected';
+    document.body.dataset.view = name;
+    paint(name);
+    if (push) history.pushState(null, '', name === 'selected' ? location.pathname : '#' + name);
+    measure(); kick();
+    if (name === 'selected') {
+      const y = barEl ? barEl.getBoundingClientRect().top + scrollY - 56 : 0;
+      scrollTo({ top: Math.max(0, y), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    } else {
+      scrollTo(0, 0);
+    }
+  };
+  tabsNav.forEach(b => b.addEventListener('click', () => showView(b.dataset.target, true)));
+  // Ruler scrubber: drag ticks/handle to move the pinned gallery.
+  if (pinRuler) {
+    let dragging = false;
+    const scrub = (e) => {
+      const r = pinRuler.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const start = wrap.getBoundingClientRect().top + scrollY - 56;
+      scrollTo({ top: start + ratio * dist, behavior: 'instant' });
+      kick();
+    };
+    pinRuler.addEventListener('pointerdown', (e) => { dragging = true; pinRuler.setPointerCapture(e.pointerId); scrub(e); });
+    pinRuler.addEventListener('pointermove', (e) => { if (dragging) scrub(e); });
+    pinRuler.addEventListener('pointerup', () => { dragging = false; });
+    pinRuler.addEventListener('pointercancel', () => { dragging = false; });
   }
+  addEventListener('hashchange', () => showView(location.hash.slice(1) || 'selected', false));
+  addEventListener('popstate', () => showView(location.hash.slice(1) || 'selected', false));
+  document.body.dataset.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'selected';
+  paint(document.body.dataset.view);
+  if (document.body.dataset.view !== 'selected') scrollTo(0, 0);
 })();

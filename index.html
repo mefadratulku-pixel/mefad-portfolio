@@ -17,9 +17,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
-<body>
+<body data-view="selected">
   <a class="skip-link" href="#selected">Skip to work</a>
   <header class="top">
     <a class="brand" href="#top">Mefaduzzaman Ratul</a>
@@ -79,7 +79,7 @@
       <article class="card"><div class="thumb"><img src="assets/work/ku-math-hoodie-find-your-roots.webp" width="900" height="461" alt="KU Math Hoodie, Find Your Roots" loading="lazy" decoding="async"></div><h3>KU Math Hoodie, Find Your Roots</h3></article>
       <article class="card"><div class="thumb"><img src="assets/work/ku-math-hoodie-back.webp" width="800" height="800" alt="KU Math Hoodie" loading="lazy" decoding="async"></div><h3>KU Math Hoodie</h3></article>
         </div>
-        <div class="pin-progress" aria-hidden="true"><span id="pinBar"></span></div>
+        <div class="pin-ruler" id="pinRuler" role="slider" aria-label="Gallery position" aria-valuemin="0" aria-valuemax="100"><i id="pinHandle"></i><output id="pinCount">1 / 21</output></div>
       </div>
     </section>
 
@@ -141,6 +141,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=14" defer></script>
 </body>
 </html>
