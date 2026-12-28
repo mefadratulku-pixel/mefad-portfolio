@@ -662,10 +662,10 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   window.addEventListener('mouseup', () => fc.classList.remove('down'), { passive: true });
 }
 
-// ---- Flow: dock tabs, pinned horizontal gallery, jelly images only ----
-// Vertical scroll docks tabs into navbar, then drives the pinned Selected
-// gallery sideways until every work has passed, then page continues to
-// Case Study, Recognition, Education, footer. Reverse scroll reverses all.
+// ---- Flow: dock tabs, unpinned horizontal gallery strip ----
+// Vertical scroll docks tabs and moves the page past the gallery in
+// one screen (skip). Horizontal swipe/drag/ruler on the strip itself
+// traverses the 21 works. No pin, no scroll trap.
 (() => {
   const root = document.documentElement;
   const barEl = document.querySelector('.bar');
@@ -695,7 +695,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   // clamp(-scrollBoost*0.42), hard cap +-10deg, skewX only, images
   // only. Clone's -0.32 rest term is its auto-marquee; our gallery
   // has no marquee, so rest stays upright. No spring, no rotate.
-  let scrollBoost = 0, dragVelClone = 0, skewDeg = 0, lastSkew = 0;
+  let scrollBoost = 0, dragVelClone = 0, skewDeg = 0, lastSkew = 0, stripVel = 0, lastStripX = 0;
   let raf = 0, lastT = performance.now(), lastScrollT = 0, lastWindowY = scrollY;
   const thumbs = track ? [...track.querySelectorAll('.thumb')] : [];
   const thumbImgs = thumbs.map(t => t.querySelector('img'));
@@ -723,6 +723,14 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   const topEl = document.querySelector('.top');
   const rulerNums = pinStrip ? [...pinStrip.querySelectorAll('b')] : [];
   const measure = () => {
+    // Reserve each card's exact width from its aspect ratio, so lazy
+    // image loads never shift the strip or the ruler mapping.
+    const maxH = innerWidth <= 760 ? innerHeight * 0.58 : Math.min(innerHeight * 0.6, 600);
+    for (let i = 0; i < thumbs.length; i++) {
+      const img = thumbImgs[i]; if (!img) continue;
+      const aspect = (+img.getAttribute('width') || 1) / (+img.getAttribute('height') || 1);
+      thumbs[i].style.width = Math.min(innerWidth * 0.84, maxH * aspect).toFixed(1) + 'px';
+    }
     if (brand) {
       const bw = Math.ceil(brand.getBoundingClientRect().width) + 'px';
       if (barEl) barEl.style.setProperty('--brand-w', bw);
@@ -731,8 +739,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     if (barEl) barDocTop = barEl.getBoundingClientRect().top + scrollY;
     if (wrap && track) {
       wrapDocTop = wrap.getBoundingClientRect().top + scrollY;
-      dist = Math.max(0, track.scrollWidth - innerWidth + 40);
-      wrap.style.setProperty('--pin-h', (innerHeight + dist) + 'px');
+      dist = Math.max(0, track.scrollWidth - track.clientWidth);
     }
     if (pinRuler) rulerW = pinRuler.clientWidth;
   };
@@ -740,14 +747,14 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     const barTop = Math.max(0, barDocTop - scrollY);
     const raw = Math.min(1, Math.max(0, 1 - barTop / 220));
     dockTarget = raw * raw * (3 - 2 * raw);
-    if (wrap && dist > 0) progTarget = Math.min(1, Math.max(0, (scrollY + 56 - wrapDocTop) / dist));
+    if (track && dist > 0) progTarget = Math.min(1, Math.max(0, track.scrollLeft / dist));
   };
   const apply = () => {
     if (barEl) barEl.style.setProperty('--dock', dock.toFixed(4));
     if (topEl) topEl.style.setProperty('--dock', dock.toFixed(4));
     const docked = dock > 0.55;
     if (document.body.classList.contains('nav-docked') !== docked) document.body.classList.toggle('nav-docked', docked);
-    if (track && !REDUCED_MOTION) track.style.transform = `translate3d(${(-prog * dist).toFixed(2)}px,0,0)`;
+    // Track is a native horizontal scroller; no transform needed.
     const count = Math.round(prog * 20) + 1;
     if (pinCount && count !== lastCount) { lastCount = count; pinCount.textContent = count + ' / 21'; }
     if (pinStrip && pinRuler) {
@@ -783,16 +790,25 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (!dragging && dy) scrollBoost = Math.max(-34, Math.min(34, scrollBoost + dy * 0.24));
       if (dragging) scrollBoost *= Math.pow(0.85, f);
       else { scrollBoost *= Math.pow(0.92, f); dragVelClone *= Math.pow(0.88, f); }
-      const combinedVel = dragging ? dragVelClone * 0.45 : -scrollBoost * 0.42;
+      // Native strip movement (touch swipe, trackpad, ruler, mouse
+      // drag) feeds the same clone skew: advancing = negative skew,
+      // exactly like dragging the images left. Decays *0.88 at rest.
+      const stripDx = track ? track.scrollLeft - lastStripX : 0;
+      if (track) lastStripX = track.scrollLeft;
+      stripVel = stripDx ? -stripDx : stripVel * Math.pow(0.88, f);
+      const stripSkew = stripVel * 0.45;
+      const pageSkew = -scrollBoost * 0.42;
+      const combinedVel = dragging ? dragVelClone * 0.45
+        : (Math.abs(stripSkew) >= Math.abs(pageSkew) ? stripSkew : pageSkew);
       const clamped = Math.max(-10, Math.min(10, combinedVel));
       skewDeg = Math.abs(clamped) < 0.05 ? 0 : clamped;
       if (skewDeg !== lastSkew) { lastSkew = skewDeg; jellyApply(); }
       window.__skewDeg = skewDeg;
     } else { lastWindowY = scrollY; }
     apply();
-    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(scrollBoost) > 0.05 || Math.abs(dragVelClone) > 0.05 || skewDeg !== 0 || (now - lastScrollT < 220);
+    const busy = Math.abs(dockTarget - dock) > 0.0008 || Math.abs(progTarget - prog) > 0.0004 || Math.abs(scrollBoost) > 0.05 || Math.abs(dragVelClone) > 0.05 || Math.abs(stripVel) > 0.05 || skewDeg !== 0 || (now - lastScrollT < 220);
     if (busy) raf = requestAnimationFrame(tick);
-    else { dock = dockTarget; prog = progTarget; scrollBoost = 0; dragVelClone = 0; skewDeg = 0; lastSkew = 0; jellyApply(); apply(); raf = 0; }
+    else { dock = dockTarget; prog = progTarget; scrollBoost = 0; dragVelClone = 0; stripVel = 0; skewDeg = 0; lastSkew = 0; jellyApply(); apply(); raf = 0; }
   };
   const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
 
@@ -831,8 +847,7 @@ if (FINE_POINTER && !REDUCED_MOTION) {
     let dragging = false, dragX = 0, dragProg = 0, dragLastX = 0, dragLastT = 0;
     const goProg = (p) => {
       p = Math.min(1, Math.max(0, p));
-      const start = wrapDocTop - 56;
-      scrollTo({ top: start + p * dist, behavior: 'instant' });
+      if (track) track.scrollLeft = p * dist;
       kick();
     };
     pinRuler.addEventListener('pointerdown', (e) => {
@@ -866,66 +881,43 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (e.key === 'ArrowLeft') { goProg(progTarget - 1 / 20); e.preventDefault(); }
     });
   }
-  // Horizontal swipe/drag on the gallery images drives the pinned
-  // gallery. touch-action:pan-y keeps native vertical scroll; we take
-  // over only once the gesture is clearly horizontal, with momentum.
-  if (track && wrap) {
-    let gOn = false, gLock = false, gX = 0, gY = 0, gScroll = 0, gVel = 0, gLastX = 0, gLastT = 0, gMom = 0, gPrevVel = 0;
-    const gBounds = () => { const start = wrapDocTop - 56; return [start, start + dist]; };
-    const gResist = (target) => { const [lo, hi] = gBounds();
-      if (target < lo) return lo + (target - lo) * 0.22;
-      if (target > hi) return hi + (target - hi) * 0.22;
-      return target; };
-    const gSpringBack = () => { const [lo, hi] = gBounds();
-      const bound = scrollY < lo ? lo : scrollY > hi ? hi : null;
-      if (bound === null) return;
-      const step = () => { const d = bound - scrollY;
-        if (Math.abs(d) < 1) { scrollTo({ top: bound, behavior: 'instant' }); gMom = 0; kick(); return; }
-        scrollTo({ top: scrollY + d * 0.16, behavior: 'instant' }); kick();
-        gMom = requestAnimationFrame(step); };
-      gMom = requestAnimationFrame(step); };
-    const gStop = () => { if (gMom) cancelAnimationFrame(gMom); gMom = 0; };
+  // Strip traversal: touch uses native horizontal scrolling (with
+  // native momentum) while vertical touch scrolls the page past.
+  // Mouse gets drag-to-scroll. Both feed the clone skew via strip
+  // movement in tick(); mouse drag also sets dragVelClone directly.
+  if (track) {
+    track.addEventListener('scroll', () => { lastScrollT = performance.now(); kick(); }, { passive: true });
+    let mOn = false, mX = 0, mScroll = 0, mLastX = 0, mLastT = 0;
     track.addEventListener('pointerdown', (e) => {
-      gStop(); gOn = true; gLock = false; gX = gLastX = e.clientX; gY = e.clientY;
-      gScroll = scrollY; gVel = 0; gPrevVel = 0; gLastT = performance.now();
+      if (e.pointerType !== 'mouse') return;
+      mOn = true; mX = mLastX = e.clientX; mScroll = track.scrollLeft;
+      dragVelClone = 0; mLastT = performance.now();
+      window.__galleryDragging = true;
+      try { track.setPointerCapture(e.pointerId); } catch (_) {}
     });
     track.addEventListener('pointermove', (e) => {
-      if (!gOn) return;
-      const dx = e.clientX - gX, dy = e.clientY - gY;
-      if (!gLock && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        gLock = true; window.__galleryDragging = true; try { track.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-      if (!gLock) return;
-      const now = performance.now();
-      if (now > gLastT) {
-        gVel = (e.clientX - gLastX) / (now - gLastT);
-        dragVelClone = e.clientX - gLastX; // clone: px per pointer event
-      }
-      gLastX = e.clientX; gLastT = now;
-      scrollTo({ top: gResist(gScroll - dx * 2.2), behavior: 'instant' });
+      if (!mOn) return;
+      dragVelClone = e.clientX - mLastX;
+      mLastX = e.clientX; mLastT = performance.now();
+      track.scrollLeft = mScroll - (e.clientX - mX);
       kick();
     });
-    const gEnd = () => {
+    const mEnd = () => {
+      if (!mOn) return; mOn = false;
       window.__galleryDragging = false;
-      if (!gOn) return; gOn = false;
-      if (!gLock) return;
-      const [lo, hi] = gBounds();
-      if (scrollY < lo || scrollY > hi) { gSpringBack(); return; }
-      if (Math.abs(gVel) < 0.05) return;
-      let v = -gVel * 2.2 * 16.7; let mLast = performance.now();
-      const step = (mNow) => { const mf = Math.min(3, Math.max(0.2, ((mNow || performance.now()) - mLast) / 16.667)); mLast = mNow || performance.now();
-        v *= Math.pow(0.94, mf);
-        if (Math.abs(v) < 0.4) { gMom = 0; gSpringBack(); return; }
-        scrollTo({ top: gResist(scrollY + v * mf), behavior: 'instant' }); kick();
-        const [lo2, hi2] = gBounds();
-        if (scrollY < lo2 - 90 || scrollY > hi2 + 90) { gSpringBack(); return; }
-        gMom = requestAnimationFrame(step);
-      };
-      gMom = requestAnimationFrame(step);
+      const vel = performance.now() - mLastT > 90 ? 0 : dragVelClone;
+      scrollBoost = Math.max(-34, Math.min(34, -vel * 0.45 / 0.42));
+      kick();
     };
-    track.addEventListener('pointerup', gEnd);
-    track.addEventListener('pointercancel', gEnd);
+    track.addEventListener('pointerup', mEnd);
+    track.addEventListener('pointercancel', mEnd);
   }
+  // Skip gallery: one tap past the strip to the footer.
+  const skipBtn = document.getElementById('gallerySkip');
+  if (skipBtn) skipBtn.addEventListener('click', () => {
+    const footer = document.querySelector('footer');
+    if (footer) scrollTo({ top: footer.getBoundingClientRect().top + scrollY - 56, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  });
   addEventListener('hashchange', () => showView(location.hash.slice(1) || 'selected', false));
   addEventListener('popstate', () => showView(location.hash.slice(1) || 'selected', false));
   document.body.dataset.view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'selected';
