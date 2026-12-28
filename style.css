@@ -765,3 +765,16 @@ footer:has(.footer-portrait){
   .lime-mark{background-size:100% 34%}
   .cv-ripple,.ripple{display:none}
 }
+
+/* Clean plan: less text, bigger gaps, one body size */
+.hero{padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(40px,6vw,80px)}
+.grid{padding-bottom:clamp(96px,10vw,144px)}
+.col{gap:clamp(40px,4vw,56px)}
+.card h3{font-size:16px;margin-top:12px}
+.about{padding-top:clamp(96px,11vw,152px)}
+.about h2{font-size:clamp(32px,4.5vw,52px)}
+.about-line{font-size:16px;line-height:1.6;color:#d8d8d8;margin:14px 0 0;max-width:42ch}
+.footer-social{display:flex;gap:22px}
+.footer-meta a{color:var(--ink);text-decoration:none;font-size:16px}
+.footer-meta a:hover{background:linear-gradient(transparent 58%,var(--lime) 58%)}
+@media(max-width:640px){.footer-meta{padding-right:44vw;flex-direction:column;align-items:flex-start;gap:14px}.footer-social{gap:8px 18px;flex-wrap:wrap}.footer-meta>a{white-space:nowrap}}
