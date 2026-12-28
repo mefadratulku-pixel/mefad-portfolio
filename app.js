@@ -409,6 +409,11 @@ function paintTabs(name) {
     if (on) activeBtn = b;
   });
   moveTabIndicator(activeBtn);
+  if (activeBtn && tabBar) {
+    const target = activeBtn.offsetLeft - (tabBar.clientWidth - activeBtn.offsetWidth) / 2;
+    tabBar.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+    setTimeout(() => moveTabIndicator(activeBtn), 420);
+  }
 }
 
 // Gliding lime highlighter indicator under the active tab.
