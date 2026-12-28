@@ -699,14 +699,14 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   let raf = 0, lastT = performance.now(), lastScrollT = 0, lastWindowY = scrollY;
   const thumbs = track ? [...track.querySelectorAll('.thumb')] : [];
   const thumbImgs = thumbs.map(t => t.querySelector('img'));
-  let jellyLo = -1, jellyHi = -1, decodedTo = -1;
+  let decodedTo = -1;
   const jellyApply = () => {
     const center = Math.round(prog * (RULER_N - 1));
-    const lo = Math.max(0, center - 4), hi = Math.min(thumbs.length - 1, center + 4);
+    // Skew every thumb, not just near center: a window made entering
+    // images arrive straight then pop bent in front of the eyes.
+    // 21 transform writes per frame is cheap, compositor-only.
     const t = skewDeg ? `skewX(${skewDeg.toFixed(3)}deg)` : '';
-    for (let i = lo; i <= hi; i++) thumbs[i].style.transform = t;
-    if (jellyLo >= 0) for (let i = jellyLo; i <= jellyHi; i++) if (i < lo || i > hi) thumbs[i].style.transform = '';
-    jellyLo = lo; jellyHi = hi;
+    for (let i = 0; i < thumbs.length; i++) thumbs[i].style.transform = t;
     if (center + 6 > decodedTo) {
       decodedTo = center + 6;
       for (let i = Math.max(0, center - 1); i <= Math.min(thumbImgs.length - 1, decodedTo); i++) {

@@ -1032,3 +1032,33 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
 
 .pin-track .card,.pin-track img{touch-action:pan-y;-webkit-user-drag:none;user-select:none}
 .pin-track:active{cursor:grabbing}
+
+/* ---- Mobile feel audit fixes ---- */
+/* Images baseline-align in their fixed-height box, so the title
+   sits right under every image, landscape included, and titles and
+   ruler keep one consistent line. Fixed height reserves width
+   before lazy load, so track distance never shifts. */
+.pin-track .thumb img{object-position:50% 100%}
+@media(max-width:760px){
+  .pin-track .thumb{height:58vh}
+  /* Docked bar has room for name + active tab + Index only. Other
+     tabs faded out instead of clipping mid-word under Index;
+     navigation stays in the Index menu. Hero tab row untouched. */
+  .bar .tab{transition:opacity .3s var(--ease),color .22s var(--ease)}
+  body.nav-docked .bar .tab:not(.is-on),
+  body:not([data-view="selected"]) .bar .tab:not(.is-on){opacity:0;pointer-events:none}
+  /* Download CV on one line in the mega menu */
+  .mega-links>*:last-child{font-size:clamp(32px,9.5vw,54px);white-space:nowrap}
+}
+@media(max-width:760px){
+  /* No fade mask once only the active tab shows: it was eating the
+     closing bracket of longer labels like [Case Study]. */
+  body.nav-docked .bar .tabs,
+  body:not([data-view="selected"]) .bar .tabs{-webkit-mask-image:none;mask-image:none}
+}
+@media(max-width:760px){
+  /* Tighter hero so the first work peeks into the first screen
+     instead of a long white stretch under the tab row. */
+  .hero{padding-top:28px;padding-bottom:22px}
+  .cv-row{margin-top:22px}
+}
