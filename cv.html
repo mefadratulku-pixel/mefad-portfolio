@@ -70,7 +70,33 @@ a{color:#111;text-decoration:underline;text-decoration-color:#d4d4d8;text-underl
 .page2 .work{margin-bottom:10px}
 .page2 .honor{margin-bottom:5px}
 .page2 section{margin-bottom:18px}
-</style></head><body>
+</style><style>
+/* Index, screen only: print/PDF of the CV stays clean */
+#menuBtn{position:fixed;top:10px;right:12px;z-index:95;display:inline-flex;align-items:center;justify-content:space-between;width:112px;height:44px;background:#111;color:#fff;border:0;border-radius:0;padding:0 6px 0 14px;font:560 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:4px 4px 0 #d7ff00}
+#menuBtn .menu-chip{position:relative;flex:0 0 32px;width:32px;height:32px;background:#d7ff00}
+#menuBtn .menu-chip i{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#111}
+#menuBtn .menu-chip i:first-child{transform:translate(calc(-50% - 5px),-50%)}
+#menuBtn .menu-chip i:last-child{transform:translate(calc(-50% + 5px),-50%)}
+body.menu-open #menuBtn{background:#d7ff00;color:#111;box-shadow:4px 4px 0 #111}
+body.menu-open #menuBtn .menu-chip{background:#111}
+body.menu-open #menuBtn .menu-chip i{width:16px;height:2.5px;background:#d7ff00}
+body.menu-open #menuBtn .menu-chip i:first-child{transform:translate(-50%,-50%) rotate(45deg)}
+body.menu-open #menuBtn .menu-chip i:last-child{transform:translate(-50%,-50%) rotate(-45deg)}
+.mega{display:flex;flex-direction:column;position:fixed;inset:0;z-index:90;background:#111;color:#fff;padding:14px clamp(16px,4vw,56px) 24px;font-family:Inter,system-ui,sans-serif}
+.mega[hidden]{display:none}
+.mega-head{display:flex;align-items:center;height:44px;padding-right:124px;font-size:14px;font-weight:520}
+.mega-links{display:flex;flex-direction:column;justify-content:center;flex:1;gap:2px;width:min(880px,100%)}
+.mega-links a{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none;padding:12px 2px;font:560 clamp(38px,6vw,62px)/1.05 Inter,system-ui,sans-serif;letter-spacing:-.03em}
+.mega-links a:hover{color:#d7ff00}
+.mega-links em{font:400 12px "JetBrains Mono",monospace;font-style:normal;color:#d7ff00}
+.mega-foot{display:flex;flex-direction:column;gap:14px}
+.mega-foot>a{color:#fff;font-size:17px;font-weight:560;text-decoration:none}
+.mega-social{display:flex;gap:10px;flex-wrap:wrap}
+.mega-social a{color:#d7ff00;border:1.5px solid #d7ff00;padding:8px 16px;font-size:15px;font-weight:560;text-decoration:none}
+@media(max-width:760px){.mega-links a{font-size:clamp(38px,11.5vw,54px)}.mega-links a:last-child{font-size:clamp(32px,9.5vw,54px);white-space:nowrap}}
+@media print{#menuBtn,.mega{display:none!important}}
+</style>
+</head><body>
 
 <div class="page page1">
 <header><h1>Mefaduzzaman Ratul</h1>
@@ -230,4 +256,30 @@ a{color:#111;text-decoration:underline;text-decoration-color:#d4d4d8;text-underl
 </section>
 
 </div>
+<button type="button" id="menuBtn" aria-expanded="false" aria-controls="megaMenu" aria-label="Open index"><span class="menu-label">Index</span><span class="menu-chip" aria-hidden="true"><i></i><i></i></span></button>
+<div class="mega" id="megaMenu" role="dialog" aria-modal="true" aria-label="Index" hidden>
+<div class="mega-head"><span>Mefaduzzaman Ratul</span></div>
+<nav class="mega-links" aria-label="Index">
+<a href="/"><em>01</em>Selected</a>
+<a href="/#case"><em>02</em>Case Study</a>
+<a href="/#recognition"><em>03</em>Recognition</a>
+<a href="/#education"><em>04</em>Education</a>
+<a href="/#contact"><em>05</em>Contact</a>
+<a href="/Mefaduzzaman_Ratul_CV.pdf" download="Mefaduzzaman_Ratul_CV.pdf"><em>06</em>Download CV <span aria-hidden="true">↓</span></a>
+</nav>
+<div class="mega-foot">
+<a href="mailto:mefadratulku@gmail.com">mefadratulku@gmail.com</a>
+<div class="mega-social">
+<a href="https://behance.net/mefad46" target="_blank" rel="noopener">Behance</a>
+<a href="https://linkedin.com/in/mefad46" target="_blank" rel="noopener">LinkedIn</a>
+<a href="https://www.facebook.com/Mefad.46" target="_blank" rel="noopener">Facebook</a>
+</div>
+</div>
+</div>
+<script>
+(()=>{const b=document.getElementById('menuBtn'),m=document.getElementById('megaMenu'),l=b.querySelector('.menu-label');
+const shut=()=>{document.body.classList.remove('menu-open');m.hidden=true;b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Open index');l.textContent='Index'};
+b.addEventListener('click',()=>{if(document.body.classList.contains('menu-open'))shut();else{m.hidden=false;document.body.classList.add('menu-open');b.setAttribute('aria-expanded','true');b.setAttribute('aria-label','Close index');l.textContent='Close'}});
+addEventListener('keydown',e=>{if(e.key==='Escape')shut()});})();
+</script>
 </body></html>
