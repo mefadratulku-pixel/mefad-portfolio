@@ -1074,16 +1074,18 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
 }
 
 /* ---- Gallery capture zone: images + ruler only ----
-   Wheel or touch starting on the gallery drives it horizontally.
-   Scrolling anywhere outside moves the page past it naturally.
+   Desktop wheel over the gallery drives it horizontally; wheel
+   outside moves the page. Mobile direction lock: vertical swipe
+   always scrolls the page, even starting mid-gallery (pan-y lets
+   the browser take it), horizontal swipe drives the gallery.
    No pin and no Skip button. */
 .pin-wrap{height:auto;padding:8px 0 30px}
 .pin-sticky{position:static;height:auto;overflow:visible;display:block}
-.pin-track{width:auto;overflow-x:auto;overflow-y:hidden;touch-action:none;
+.pin-track{width:auto;overflow-x:auto;overflow-y:hidden;touch-action:pan-y;
   scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
   will-change:auto;padding-top:14px;padding-bottom:6px;overflow-anchor:none}
 .pin-track::-webkit-scrollbar{display:none}
-.pin-track .card,.pin-track img{touch-action:none}
+.pin-track .card,.pin-track img{touch-action:pan-y}
 /* Rising reveal as each work enters, from below. Card transform is
    separate from the thumb skew, so wobble stays images-only. */
 .pin-track .card{opacity:0;transform:translateY(18px)}
@@ -1100,3 +1102,28 @@ footer{background:#111;color:#fff;max-width:none;margin:0;border-top:0;min-heigh
    never over the ruler. */
 .pin-wrap{padding-bottom:170px}
 @media(max-width:760px){.pin-wrap{padding-bottom:96px}}
+
+/* ---- Mobile navbar: name + Index only ----
+   No tab row, no docking on phones; the Index menu holds every
+   section. Desktop tabs and docking are untouched. The button is
+   the one dark object in the bar, lime chip with square dots, a
+   hard lime offset shadow, and a gentle periodic chip pulse so
+   the eye lands on it without any explaining text. */
+@media(max-width:760px){
+  .bar{display:none}
+  #menuBtn{flex-basis:112px;width:112px;height:44px;font-size:15px;
+    box-shadow:4px 4px 0 var(--lime)}
+  #menuBtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--lime)}
+  body.menu-open #menuBtn{box-shadow:4px 4px 0 #111}
+  #menuBtn .menu-chip{flex-basis:32px;width:32px;height:32px;
+    animation:chipPulse 7s var(--ease) 1.2s infinite}
+  body.menu-open #menuBtn .menu-chip{animation:none}
+  @keyframes chipPulse{
+    0%,88%,100%{transform:scale(1)}
+    92%{transform:scale(1.14)}
+    96%{transform:scale(1)}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  #menuBtn .menu-chip{animation:none}
+}

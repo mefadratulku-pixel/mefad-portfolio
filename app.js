@@ -940,10 +940,12 @@ if (FINE_POINTER && !REDUCED_MOTION) {
   if (track) track.addEventListener('wheel', galleryWheel, { passive: false });
   if (pinRuler) pinRuler.addEventListener('wheel', galleryWheel, { passive: false });
 
-  // Touch/pen/mouse starting on the images drives the gallery:
-  // horizontal drag 1:1, vertical swipe mapped to horizontal at
-  // 2.2x. Touch starting outside never reaches this handler, so the
-  // page scrolls past. At an end, vertical excess scrolls the page.
+  // Direction lock on the images: horizontal drag drives the
+  // gallery 1:1. A vertical touch/pen swipe is the page's, even
+  // starting mid-gallery where thumbs naturally rest: touch-action
+  // pan-y hands it to native page scroll and this handler lets go
+  // without moving the strip. Mouse drag keeps the 2.2x vertical
+  // mapping; desktop wheel handling above is unchanged.
   if (track) {
     track.addEventListener('scroll', (e) => { if (e.target !== document) return; lastScrollT = performance.now(); if (autoResumeAt < lastScrollT + 900) noteInteract(900); kick(); }, { passive: true }); // page scroll only, not the track's own
     let pOn = false, pId = null, pType = '', startX = 0, startY = 0, lastX = 0, lastY = 0, lastT2 = 0, axis = null, vel = 0;
@@ -961,6 +963,14 @@ if (FINE_POINTER && !REDUCED_MOTION) {
       if (!axis) {
         if (Math.hypot(totalX, totalY) < 8) return;
         axis = Math.abs(totalX) >= Math.abs(totalY) ? 'x' : 'y';
+        if (axis === 'y' && pType !== 'mouse') {
+          // Vertical swipe belongs to the page. Release everything
+          // so native scroll (touch-action pan-y) carries it and
+          // the strip stays exactly where it was.
+          pOn = false; window.__galleryDragging = false; dragVelClone = 0; vel = 0;
+          try { track.releasePointerCapture(pId); } catch (_) {}
+          kick(); return;
+        }
         lastX = startX; lastY = startY; // apply the locked-in travel once
       }
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
